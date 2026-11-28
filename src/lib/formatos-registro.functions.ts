@@ -333,3 +333,93 @@ export const listarTrasladosInventario = createServerFn({ method: "POST" })
       };
     });
   });
+
+const existenciaSchema = z.object({
+  sucursal: z.string().max(80), bodega: z.string().max(10), codigo: z.string().max(80),
+  articulo: z.string().max(200), cantidad: z.number().finite(),
+});
+const ventaSchema = existenciaSchema.extend({ factura: z.string().max(30), cajero: z.string().max(40).optional() });
+
+/** Guarda el inventario consolidado del sistema o un reporte de ventas leído del PDF. */
+export const subirArchivoInventario = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) =>
+    z
+      .discriminatedUnion("tipo", [
+        z.object({ token: z.string().min(1), tipo: z.literal("inventario"), archivo: z.string().max(200), filas: z.array(existenciaSchema).min(1).max(20000) }),
+        z.object({ token: z.string().min(1), tipo: z.literal("ventas"), archivo: z.string().max(200), filas: z.array(ventaSchema).max(20000) }),
+      ])
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    const s = await verifySesion(data.token);
+    const sb = await admin();
+    const hoy = hoyPanama();
+    const formato = data.tipo === "inventario" ? "inventario-sistema" : "reporte-ventas";
+    const titulo = data.tipo === "inventario" ? "Inventario consolidado del sistema" : "Reporte de ventas";
+    for (let intento = 0; intento < 4; intento++) {
+      const { data: numero, error: e1 } = await sb.rpc("next_numero_documento", { _fecha: hoy });
+      if (e1) throw new Error(e1.message);
+      const { data: fila, error } = await sb
+        .from("formato_documentos")
+        .insert({
+          numero: `${numero}${intento ? `-${intento}` : ""}`,
+          formato,
+          clave: formato,
+          titulo: `${titulo} · ${data.archivo}`.slice(0, 200),
+          fecha: hoy,
+          datos: { archivo: data.archivo, filas: data.filas },
+          emitido_por: s.cid,
+        })
+        .select("numero")
+        .single();
+      if (!error) return { numero: fila.numero as string };
+      if (error.code !== "23505") throw new Error(error.message);
+    }
+    throw new Error("No se pudo guardar el archivo; inténtalo de nuevo.");
+  });
+
+/** Último inventario del sistema y los reportes de ventas subidos después de él. */
+export const listarArchivosInventario = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ token: z.string().min(1) }).parse(d))
+  .handler(async ({ data }) => {
+    await verifySesion(data.token);
+    const sb = await admin();
+    const { data: inv, error } = await sb
+      .from("formato_documentos")
+      .select("numero,fecha,created_at,datos")
+      .eq("formato", "inventario-sistema")
+      .eq("estado", "vigente")
+      .order("created_at", { ascending: false })
+      .limit(1);
+    if (error) throw new Error(error.message);
+    const base = inv?.[0] as any;
+    let q = sb
+      .from("formato_documentos")
+      .select("numero,fecha,created_at,datos")
+      .eq("formato", "reporte-ventas")
+      .eq("estado", "vigente")
+      .order("created_at", { ascending: true })
+      .limit(1000);
+    if (base) q = q.gt("created_at", base.created_at);
+    const { data: ventas, error: e2 } = await q;
+    if (e2) throw new Error(e2.message);
+    const vistas = new Set<string>();
+    const lineas: any[] = [];
+    const reportes: { numero: string; fecha: string; archivo: string; lineas: number }[] = [];
+    for (const r of (ventas ?? []) as any[]) {
+      const filas = Array.isArray(r.datos?.filas) ? r.datos.filas : [];
+      // Una factura que ya vino en un reporte anterior no se descuenta dos veces.
+      const nuevas = filas.filter((l: any) => !vistas.has(String(l.factura)) || !l.factura);
+      const facturas = new Set(nuevas.map((l: any) => String(l.factura)));
+      facturas.forEach((f) => vistas.add(f as string));
+      lineas.push(...nuevas);
+      reportes.push({ numero: r.numero, fecha: r.fecha, archivo: String(r.datos?.archivo ?? ""), lineas: nuevas.length });
+    }
+    return {
+      base: base
+        ? { numero: base.numero as string, fecha: base.fecha as string, creado: base.created_at as string, archivo: String(base.datos?.archivo ?? ""), filas: (base.datos?.filas ?? []) as any[] }
+        : null,
+      ventas: lineas,
+      reportes,
+    };
+  });
