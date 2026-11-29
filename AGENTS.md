@@ -3,3 +3,5 @@
 - Warranty supplier location and purchase details use the existing datos_proveedor JSON with a shared validated schema; purchase branch is separate from routing branch to preserve task assignment and follow-up destinations.
 ## Portal formats
 - Collaborator formats (Formatos module) are filled, printed and exported client-side without database persistence, so no extra endpoints or stored records are needed.
+## Branch inventory
+- System inventory and daily sales PDFs are parsed client-side with pdfjs (src/lib/inventario-pdf.ts) and stored as formato_documentos rows (inventario-sistema / reporte-ventas), so they appear in the daily log and can be voided like any document without a new table.
