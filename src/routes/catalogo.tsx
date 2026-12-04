@@ -451,6 +451,11 @@ function FormularioBordados() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-4 grid gap-4 sm:grid-cols-2">
+        <Button asChild variant="outline" className="sm:col-span-2">
+          <a href="https://claude.ai/artifact/5JkdQ2S1JxBUQBk1ABGdvN" target="_blank" rel="noreferrer">
+            Elegir mi diseño de bordado
+          </a>
+        </Button>
         <Field label="Nombre" error={errors.name?.message}>
           <Input {...register("name")} placeholder="Tu nombre o empresa" />
         </Field>
@@ -460,11 +465,6 @@ function FormularioBordados() {
         <Field label="Email (opcional)" error={errors.email?.message}>
           <Input type="email" {...register("email")} placeholder="tu@correo.com" />
         </Field>
-        <Button asChild variant="outline" className="sm:col-span-2">
-          <a href="https://claude.ai/artifact/5JkdQ2S1JxBUQBk1ABGdvN" target="_blank" rel="noreferrer">
-            Elegir mi diseño de bordado
-          </a>
-        </Button>
         <Field label="Descripción del pedido" error={errors.description?.message} className="sm:col-span-2">
           <Textarea {...register("description")} rows={4} placeholder="Cuéntanos qué necesitas o elige tu diseño con el botón de arriba" />
         </Field>
