@@ -337,14 +337,71 @@ function FormularioBordados() {
   const [submitting, setSubmitting] = useState(false);
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const crearBordado = useServerFn(crearSolicitudBordado);
-  const { register, handleSubmit, formState: { errors } } = useForm<CotizacionVals>({
+  const { register, handleSubmit, watch, reset, formState: { errors } } = useForm<CotizacionVals>({
     resolver: zodResolver(cotizacionSchema),
-    defaultValues: { description: (pedido ?? "").slice(0, 2000) },
+    defaultValues: { name: "", phone: "", email: "", description: "" },
   });
 
   useEffect(() => {
+    const clave = "gbd-bordado-borrador";
+    const vacio = { name: "", phone: "", email: "", description: "" };
+    let restaurando = true;
+    const leerBorrador = (texto: string | null) => {
+      try {
+        if (!texto) return null;
+        const resultado = z.object({
+          timestamp: z.number().finite(),
+          name: z.string(), phone: z.string(), email: z.string(), description: z.string(),
+        }).safeParse(JSON.parse(texto));
+        if (!resultado.success) return null;
+        const edad = Date.now() - resultado.data.timestamp;
+        if (edad < 0 || edad >= 2 * 60 * 60 * 1000) return null;
+        const { name, phone, email, description } = resultado.data;
+        return { name, phone, email, description };
+      } catch {
+        return null;
+      }
+    };
+    const guardar = (valores: Partial<CotizacionVals>) => {
+      try {
+        localStorage.setItem(clave, JSON.stringify({
+          timestamp: Date.now(),
+          name: valores.name ?? "", phone: valores.phone ?? "",
+          email: valores.email ?? "", description: valores.description ?? "",
+        }));
+      } catch { /* El formulario sigue disponible si el almacenamiento está bloqueado. */ }
+    };
+    let valores = vacio;
+    try {
+      valores = leerBorrador(localStorage.getItem(clave)) ?? vacio;
+    } catch { /* No depender del acceso al almacenamiento para restaurar el formulario. */ }
+    if (pedido) {
+      const propio = valores.description.split(/Diseño:|Solicitud de diseño propio/)[0]?.trim() ?? "";
+      const diseno = pedido.slice(0, 2000);
+      const texto = propio.slice(0, Math.max(0, 2000 - diseno.length - 2)).trimEnd();
+      valores = { ...valores, description: `${texto ? `${texto}\n\n` : ""}${diseno}` };
+    }
+    reset(valores);
+    restaurando = false;
+    if (pedido) guardar(valores);
+    const suscripcion = watch((actuales) => {
+      if (!restaurando) guardar(actuales);
+    });
+    const sincronizar = (evento: StorageEvent) => {
+      if (evento.storageArea !== localStorage || (evento.key !== clave && evento.key !== null)) return;
+      const borrador = leerBorrador(evento.newValue);
+      if (evento.newValue !== null && !borrador) return;
+      restaurando = true;
+      reset(borrador ?? vacio);
+      restaurando = false;
+    };
+    window.addEventListener("storage", sincronizar);
     if (pedido) irAlFormularioBordados();
-  }, [pedido]);
+    return () => {
+      suscripcion.unsubscribe();
+      window.removeEventListener("storage", sincronizar);
+    };
+  }, [pedido, reset, watch]);
 
   const onSubmit = async (vals: CotizacionVals) => {
     if (!policyAccepted) { toast.error("Debes aceptar las condiciones de bordado y tiempos de entrega"); return; }
@@ -361,6 +418,9 @@ function FormularioBordados() {
         consent: true,
         policy_accepted: true,
       } as any });
+      try {
+        localStorage.removeItem("gbd-bordado-borrador");
+      } catch { /* El envío ya se completó aunque el almacenamiento no esté disponible. */ }
       toast.success("Solicitud enviada. Te contactaremos por WhatsApp.");
 
       const msg = [
