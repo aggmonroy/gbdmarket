@@ -26,6 +26,7 @@ const searchSchema = z.object({
   q: z.string().optional(),
   p: z.string().optional(),
   socio: z.string().optional(),
+  pedido: z.string().optional(),
 });
 
 export const Route = createFileRoute("/catalogo")({
@@ -332,12 +333,18 @@ const cotizacionSchema = z.object({
 type CotizacionVals = z.infer<typeof cotizacionSchema>;
 
 function FormularioBordados() {
+  const { pedido } = Route.useSearch();
   const [submitting, setSubmitting] = useState(false);
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const crearBordado = useServerFn(crearSolicitudBordado);
   const { register, handleSubmit, formState: { errors } } = useForm<CotizacionVals>({
     resolver: zodResolver(cotizacionSchema),
+    defaultValues: { description: (pedido ?? "").slice(0, 2000) },
   });
+
+  useEffect(() => {
+    if (pedido) irAlFormularioBordados();
+  }, [pedido]);
 
   const onSubmit = async (vals: CotizacionVals) => {
     if (!policyAccepted) { toast.error("Debes aceptar las condiciones de bordado y tiempos de entrega"); return; }
@@ -393,8 +400,13 @@ function FormularioBordados() {
         <Field label="Email (opcional)" error={errors.email?.message}>
           <Input type="email" {...register("email")} placeholder="tu@correo.com" />
         </Field>
+        <Button asChild variant="outline" className="sm:col-span-2">
+          <a href="https://claude.ai/artifact/5JkdQ2S1JxBUQBk1ABGdvN" target="_blank" rel="noreferrer">
+            Elegir mi diseño de bordado
+          </a>
+        </Button>
         <Field label="Descripción del pedido" error={errors.description?.message} className="sm:col-span-2">
-          <Textarea {...register("description")} rows={4} placeholder="Cuéntanos qué necesitas: productos, cantidades, colores, fechas..." />
+          <Textarea {...register("description")} rows={4} placeholder="Cuéntanos qué necesitas o elige tu diseño con el botón de arriba" />
         </Field>
 
         <div className="sm:col-span-2">
