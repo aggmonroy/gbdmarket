@@ -4,6 +4,7 @@ import logo from "@/assets/logo-cooperativa-gbd.png";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { paginasComprobantes } from "@/lib/comprobantes-paginas";
 import { ESTADO_DOCUMENTO_LABEL } from "@/lib/formatos-registro";
 import { MarcaDocumento, useEmitir, useRegistrable } from "./registro-ctx";
 
@@ -572,9 +573,13 @@ export function AnexosImagenes({
         void agregar(files);
       }}
     >
-      <div className="fmt-anexos__tit">{titulo}</div>
-      <div className="fmt-anexos__grid">
-        {imagenes.map((img, i) => (
+      {paginasComprobantes(imagenes).map((pagina, numeroPagina) => (
+      <section key={pagina[0]?.id} className="fmt-anexos__pagina" aria-label={`Página de comprobantes ${numeroPagina + 1}`}>
+      <div className="fmt-anexos__tit">{titulo} · {numeroPagina + 1}/{Math.ceil(imagenes.length / 6)}</div>
+      <div className={cn("fmt-anexos__grid", `fmt-anexos__grid--filas-${Math.ceil(pagina.length / 3)}`, pagina.length === 1 && "fmt-anexos__grid--uno", pagina.length === 2 && "fmt-anexos__grid--dos")}>
+        {pagina.map((img, indice) => {
+          const i = numeroPagina * 6 + indice;
+          return (
           <figure key={img.id} className="fmt-anexo">
             <img src={img.src} alt={img.nota || `Comprobante ${i + 1}`} />
             <figcaption>
@@ -587,17 +592,22 @@ export function AnexosImagenes({
                 mostrar={img.nota || `Comprobante ${i + 1}`}
               />
             </figcaption>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="icon"
               className="fmt-noprint fmt-anexo__quitar"
               aria-label={`Quitar comprobante ${i + 1}`}
               onClick={() => onChange(imagenes.filter((x) => x.id !== img.id))}
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </figure>
-        ))}
+          );
+        })}
       </div>
+      </section>
+      ))}
       <div className="fmt-noprint mt-2 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <input
