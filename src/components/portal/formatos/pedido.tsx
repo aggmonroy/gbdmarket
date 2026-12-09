@@ -1,5 +1,17 @@
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { ShoppingCart } from "lucide-react";
-import { UNIDADES_PEDIDO, agregarArticulosAPedido, dinero, fechaLarga, hoyISO, lineaPedidoVacia, totalLineaPedido, totalPedido, type LineaPedido } from "@/lib/formatos";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { borrarPedidoPendiente, leerPedidoPendiente, type ArticuloPedido } from "@/lib/pedido-externo";
+import { UNIDADES_PEDIDO, agregarArticulosAPedido, dinero, pedidoTieneArticulos, fechaLarga, hoyISO, lineaPedidoVacia, totalLineaPedido, totalPedido, type LineaPedido } from "@/lib/formatos";
 import { ListaProveedoresCard } from "@/components/calculadora/ListaProveedoresCard";
 import type { ArticuloCopiado } from "@/lib/lista-proveedores";
 import { Celda, ControlFilas, EditorFormato, Encabezado, editarFila, nombreArchivo, useBorrador } from "./hoja";
@@ -24,7 +36,52 @@ export function PedidoEditor({ onVolver }: { onVolver: () => void }) {
       proveedor: d.proveedor || (arts.find((a) => a.proveedor)?.proveedor ?? "").toUpperCase(),
     }));
 
+  // Pedido enviado desde la lista de precios: se agrega una sola vez y se borra el pendiente.
+  const [pendiente, setPendiente] = useState<ArticuloPedido[] | null>(null);
+  const [preguntar, setPreguntar] = useState(false);
+  const recibido = useRef(false);
+  useEffect(() => {
+    setPendiente(leerPedidoPendiente());
+  }, []);
+  const recibir = (arts: ArticuloPedido[], nuevo: boolean) => {
+    if (recibido.current) return;
+    recibido.current = true;
+    borrarPedidoPendiente();
+    if (nuevo) reiniciar();
+    agregarDeLista(arts);
+    setPreguntar(false);
+    setPendiente(null);
+    toast.success(arts.length === 1 ? "Se agregó 1 artículo al pedido" : `Se agregaron ${arts.length} artículos al pedido`);
+  };
+  useEffect(() => {
+    if (!pendiente || recibido.current) return;
+    // El borrador ya está cargado en este punto: si tiene artículos, se pregunta.
+    if (pedidoTieneArticulos(p.lineas)) setPreguntar(true);
+    else recibir(pendiente, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendiente]);
+
   return (
+    <>
+    <AlertDialog open={preguntar && !!pendiente}>
+      <AlertDialogContent onEscapeKeyDown={(e) => e.preventDefault()}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Ya tienes un pedido empezado</AlertDialogTitle>
+          <AlertDialogDescription>
+            {pendiente?.length === 1
+              ? "Llegó 1 artículo desde la lista de precios."
+              : `Llegaron ${pendiente?.length ?? 0} artículos desde la lista de precios.`}{" "}
+            ¿Los agrego al pedido que ya tienes o empiezo uno nuevo?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogAction className="border border-input bg-background text-foreground hover:bg-accent" onClick={() => pendiente && recibir(pendiente, true)}>
+            Empezar pedido nuevo
+          </AlertDialogAction>
+          <AlertDialogAction onClick={() => pendiente && recibir(pendiente, false)}>Agregar al pedido actual</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     <EditorFormato
       titulo="Pedido a proveedor"
       icono={ShoppingCart}
@@ -105,5 +162,6 @@ export function PedidoEditor({ onVolver }: { onVolver: () => void }) {
         </div>
       </div>
     </EditorFormato>
+    </>
   );
 }

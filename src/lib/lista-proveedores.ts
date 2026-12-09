@@ -14,7 +14,7 @@ export function esSoloEnlace(texto: string | null | undefined): boolean {
 /** Campo de la calculadora que recibe el precio copiado. */
 export const CAMPO_PRECIO_COPIADO = "precioProveedor" as const;
 
-export type ArticuloCopiado = { modelo: string; descripcion: string; precio: number; proveedor?: string };
+export type ArticuloCopiado = { modelo: string; descripcion: string; precio: number; proveedor?: string; cantidad?: number };
 
 const PRECIO_RE = /(?:B\/\.?|US\$|\$)\s*-?\d[\d,]*(?:\.\d+)?|-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+\.\d{2}\b/i;
 
@@ -59,14 +59,32 @@ function completar(a: Partial<ArticuloCopiado>): ArticuloCopiado | null {
   const modelo = (a.modelo ?? "").trim();
   const descripcion = (a.descripcion ?? "").trim();
   if (precio <= 0 || (!modelo && !descripcion)) return null;
-  return { modelo, descripcion, precio, ...(a.proveedor?.trim() ? { proveedor: a.proveedor.trim() } : {}) };
+  return {
+    modelo,
+    descripcion,
+    precio,
+    ...(a.proveedor?.trim() ? { proveedor: a.proveedor.trim() } : {}),
+    ...(a.cantidad && a.cantidad > 0 ? { cantidad: a.cantidad } : {}),
+  };
+}
+
+const CLAVES_CANTIDAD = ["cantidad", "cant", "qty", "quantity", "unidades"];
+/** Cantidad positiva y razonable; cualquier otra cosa se ignora (queda 1). */
+function leerCantidad(v: unknown): number {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v.replace(/,/g, "").trim()) : NaN;
+  return Number.isFinite(n) && n > 0 && n <= 100000 ? n : 0;
 }
 
 function desdeObjeto(o: Record<string, unknown>): ArticuloCopiado | null {
   const a: Partial<ArticuloCopiado> = {};
   for (const [k, v] of Object.entries(o)) {
+    if (v == null) continue;
+    if (CLAVES_CANTIDAD.includes(norm(k))) {
+      a.cantidad ||= leerCantidad(v);
+      continue;
+    }
     const campo = campoDe(k);
-    if (!campo || v == null) continue;
+    if (!campo) continue;
     if (campo === "precio") a.precio ??= leerPrecio(v);
     else if (!a[campo]) a[campo] = String(v);
   }

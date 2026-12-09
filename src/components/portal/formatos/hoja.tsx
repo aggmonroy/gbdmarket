@@ -19,6 +19,8 @@ export function useBorrador<T extends object>(clave: string, crear: () => T) {
   crearRef.current = crear;
   const [datos, setDatos] = useState<T>(crear);
   const cargado = useRef(false);
+  // El estado inicial (formato en blanco) nunca se guarda: así no pisa un borrador que aún se está cargando.
+  const inicial = useRef(datos);
   const { reabierto, olvidar } = useRegistrable<T>(clave, datos, (guardado) =>
     setDatos({ ...crearRef.current(), ...(guardado as object) } as T),
   );
@@ -34,7 +36,7 @@ export function useBorrador<T extends object>(clave: string, crear: () => T) {
     cargado.current = true;
   }, [clave, reabierto]);
   useEffect(() => {
-    if (!cargado.current || reabierto) return;
+    if (!cargado.current || reabierto || datos === inicial.current) return;
     try {
       sessionStorage.setItem(clave, JSON.stringify(datos));
     } catch {

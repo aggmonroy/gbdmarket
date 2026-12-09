@@ -97,8 +97,17 @@ const FORMATOS: { id: Formato; titulo: string; descripcion: string; icono: Lucid
   { id: "el-progreso", titulo: "Estación El Progreso", descripcion: "Orden de combustible para Cooperativa El Progreso, R.L. (Sección Línea Blanca), con fecha, vehículo, placa y firmas editables.", icono: Fuel, grupo: "Combustible" },
 ];
 
-export function FormatosPanel({ sesion, inicio = "lista" }: { sesion: Sesion; inicio?: "lista" | "registro" }) {
-  const [formato, setFormato] = useState<Formato | null>(null);
+export function FormatosPanel({
+  sesion,
+  inicio = "lista",
+  formatoInicial = null,
+}: {
+  sesion: Sesion;
+  inicio?: "lista" | "registro";
+  /** Abre directamente un formato (ej. al recibir un pedido desde la lista de precios). */
+  formatoInicial?: "pedido" | null;
+}) {
+  const [formato, setFormato] = useState<Formato | null>(formatoInicial);
   const [registro, setRegistro] = useState(inicio === "registro");
   const [apertura, setApertura] = useState<Apertura | null>(null);
   const [inventario, setInventario] = useState(false);

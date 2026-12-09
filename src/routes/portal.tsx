@@ -34,6 +34,7 @@ import { AsesorPage } from "@/components/calculadora/AsesorPage";
 import { CotizacionCarrito } from "@/components/portal/CotizacionCarrito";
 import { PaseCotizacionCard } from "@/components/portal/PaseCotizacionCard";
 import { FormatosPanel } from "@/components/portal/FormatosPanel";
+import { capturarPedidoDeHash, leerPedidoPendiente } from "@/lib/pedido-externo";
 
 export const Route = createFileRoute("/portal")({
   head: () => ({
@@ -72,13 +73,40 @@ function Portal() {
   // Tocar "Formatos" estando dentro de un formato regresa a la lista.
   const [formatosKey, setFormatosKey] = useState(0);
   const [formatosInicio, setFormatosInicio] = useState<"lista" | "registro">("lista");
+  const [formatoInicial, setFormatoInicial] = useState<"pedido" | null>(null);
+
+  /** Abre Formatos > Pedido a proveedor; el formato toma el pedido pendiente. */
+  const abrirPedido = () => {
+    setFormatoInicial("pedido");
+    setFormatosInicio("lista");
+    setFormatosKey((k) => k + 1);
+    setVista("formatos");
+  };
 
   useEffect(() => {
     const s = leerSesion();
     setSesion(s);
-    // Enlace directo: /portal?v=calculadora abre la calculadora al ingresar.
-    const v = new URLSearchParams(window.location.search).get("v");
-    if (s && v === "calculadora") setVista("calculadora");
+    // Pedido enviado desde la lista de precios: /portal#pedido=... (se guarda y se limpia la dirección).
+    const recibir = () => {
+      const r = capturarPedidoDeHash();
+      if (r === "invalido") toast.error("El pedido que llegó de la lista de precios no se pudo leer. Envíalo de nuevo desde la lista.");
+      return r;
+    };
+    recibir();
+    if (leerPedidoPendiente()) {
+      if (s) abrirPedido();
+      else toast.info("Ingresa con tu cédula y PIN para llenar el pedido que enviaste desde la lista de precios.");
+    } else {
+      // Enlace directo: /portal?v=calculadora abre la calculadora al ingresar.
+      const v = new URLSearchParams(window.location.search).get("v");
+      if (s && v === "calculadora") setVista("calculadora");
+    }
+    // La persona ya estaba en el portal y la dirección cambia en la misma pestaña.
+    const alCambiar = () => {
+      if (recibir() === "guardado" && leerSesion()) abrirPedido();
+    };
+    window.addEventListener("hashchange", alCambiar);
+    return () => window.removeEventListener("hashchange", alCambiar);
   }, []);
 
   const guardar = (s: Sesion | null, recordar = false) => {
@@ -86,6 +114,10 @@ function Portal() {
     sessionStorage.removeItem(KEY);
     if (s) (recordar ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(s));
     setSesion(s);
+    if (s && leerPedidoPendiente()) {
+      abrirPedido();
+      return;
+    }
     const v = s ? new URLSearchParams(window.location.search).get("v") : null;
     setVista(v === "calculadora" ? "calculadora" : "menu");
   };
@@ -156,6 +188,7 @@ function Portal() {
                   if (v === "formatos") {
                     setFormatosKey((k) => k + 1);
                     setFormatosInicio("lista");
+                    setFormatoInicial(null);
                   }
                   setVista(v);
                 }}
@@ -183,6 +216,7 @@ function Portal() {
             }}
             onAbrirRegistro={() => {
               setFormatosInicio("registro");
+              setFormatoInicial(null);
               setFormatosKey((k) => k + 1);
               setVista("formatos");
             }}
@@ -202,7 +236,7 @@ function Portal() {
         {vista === "calendario" && <Calendario sesion={sesion} />}
         {vista === "tareas" && <TareasPanel sesion={sesion} />}
         {vista === "catalogo" && <CatalogoPortal sesion={sesion} />}
-        {vista === "formatos" && <FormatosPanel key={formatosKey} sesion={sesion} inicio={formatosInicio} />}
+        {vista === "formatos" && <FormatosPanel key={formatosKey} sesion={sesion} inicio={formatosInicio} formatoInicial={formatoInicial} />}
         {vista === "calculadora" && (
           <div className="space-y-4">
             <PaseCotizacionCard token={sesion.token} />

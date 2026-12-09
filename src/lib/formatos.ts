@@ -184,17 +184,21 @@ export const lineaPedidoVacia = (): LineaPedido => ({ cantidad: "", unidad: "UNI
 export const totalLineaPedido = (l: LineaPedido) => redondear(num(l.cantidad) * num(l.precio));
 export const totalPedido = (ls: LineaPedido[]) => suma(ls.map(totalLineaPedido));
 const lineaPedidoLibre = (l: LineaPedido) => !l.cantidad.trim() && !l.modelo.trim() && !l.descripcion.trim() && !l.precio.trim();
+/** true si alguna fila del pedido ya tiene datos. */
+export const pedidoTieneArticulos = (ls: LineaPedido[]) => ls.some((l) => !lineaPedidoLibre(l));
 /**
  * Artículos copiados de la lista de precios de proveedores: cada uno ocupa la primera fila
- * libre (o una fila nueva) con modelo, descripción y precio de proveedor; cantidad 1 para ajustar.
+ * libre (o una fila nueva) con modelo, descripción y precio de proveedor; la cantidad es la que
+ * traiga el artículo, o 1 si no trae.
  */
 export function agregarArticulosAPedido(
   lineas: LineaPedido[],
-  articulos: { modelo: string; descripcion: string; precio: number }[],
+  articulos: { modelo: string; descripcion: string; precio: number; cantidad?: number | undefined }[],
 ): LineaPedido[] {
   const out = lineas.map((l) => ({ ...l }));
   for (const a of articulos) {
-    const nueva = { cantidad: "1", modelo: a.modelo.toUpperCase(), descripcion: a.descripcion.toUpperCase(), precio: a.precio > 0 ? a.precio.toFixed(2) : "" };
+    const cantidad = a.cantidad && a.cantidad > 0 ? String(a.cantidad) : "1";
+    const nueva = { cantidad, modelo: a.modelo.toUpperCase(), descripcion: a.descripcion.toUpperCase(), precio: a.precio > 0 ? a.precio.toFixed(2) : "" };
     const i = out.findIndex(lineaPedidoLibre);
     if (i >= 0) out[i] = { ...out[i]!, ...nueva };
     else out.push({ ...lineaPedidoVacia(), ...nueva });
