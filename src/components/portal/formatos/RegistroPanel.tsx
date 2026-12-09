@@ -136,7 +136,7 @@ export function RegistroPanel({
     setAbriendo(id);
     try {
       const d = await abrirFn({ data: { token: sesion.token, id } });
-      onAbrir(d.formato, { id: d.id, numero: d.numero, estado: d.estado, clave: d.clave, datos: d.datos });
+      onAbrir(d.formato, { id: d.id, numero: d.numero, estado: d.estado, nota: d.nota_numero ?? null, clave: d.clave, datos: d.datos });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo abrir el documento");
     } finally {

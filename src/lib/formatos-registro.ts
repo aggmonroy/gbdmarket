@@ -43,6 +43,8 @@ export type DocumentoAbierto = {
   id: string;
   numero: string;
   estado: EstadoDocumento;
+  /** Número de la secuencia de notas, cuando el documento es una nota. */
+  nota?: number | null;
   /** "nuevo": se emitió en esta sesión de trabajo; "reabierto": se abrió desde el registro. */
   modo: "nuevo" | "reabierto";
   /** Contenido tal como se guardó, para distinguir una reimpresión de un documento nuevo. */

@@ -57,6 +57,7 @@ import { CuadreNtEditor } from "./formatos/cuadre";
 import { FORMATOS_SIN_REGISTRO } from "@/lib/formatos-nuevos";
 import { RegistroPanel } from "./formatos/RegistroPanel";
 import { InventarioPanel } from "./formatos/InventarioPanel";
+import { NotasPanel } from "./formatos/NotasPanel";
 import { MarcaDocumento, RegistroProvider, useEmitir, useRegistrable, type Apertura } from "./formatos/registro-ctx";
 import { AvisoDocumento } from "./formatos/hoja";
 import { ClipboardList } from "lucide-react";
@@ -132,9 +133,10 @@ export function FormatosPanel({
   const [registro, setRegistro] = useState(inicio === "registro");
   const [apertura, setApertura] = useState<Apertura | null>(null);
   const [inventario, setInventario] = useState(false);
+  const [notas, setNotas] = useState(false);
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [formato, registro, inventario]);
+  }, [formato, registro, inventario, notas]);
   const volver = () => {
     setFormato(null);
     // Si se abrió desde el registro, se regresa al registro.
@@ -174,7 +176,8 @@ export function FormatosPanel({
     );
   }
   if (inventario) return <InventarioPanel token={sesion.token} onVolver={() => setInventario(false)} />;
-  return <ListaFormatos onElegir={setFormato} onRegistro={() => setRegistro(true)} onInventario={() => setInventario(true)} />;
+  if (notas) return <NotasPanel sesion={sesion} onVolver={() => setNotas(false)} />;
+  return <ListaFormatos onElegir={setFormato} onRegistro={() => setRegistro(true)} onInventario={() => setInventario(true)} onNotas={() => setNotas(true)} />;
 }
 
 function EditorDe({ formato, onVolver: volver }: { formato: Formato; onVolver: () => void }) {
@@ -227,7 +230,7 @@ function EditorDe({ formato, onVolver: volver }: { formato: Formato; onVolver: (
   }
 }
 
-function ListaFormatos({ onElegir: setFormato, onRegistro, onInventario }: { onElegir: (f: Formato) => void; onRegistro: () => void; onInventario: () => void }) {
+function ListaFormatos({ onElegir: setFormato, onRegistro, onInventario, onNotas }: { onElegir: (f: Formato) => void; onRegistro: () => void; onInventario: () => void; onNotas: () => void }) {
   const grupos = Array.from(new Set(FORMATOS.map((f) => f.grupo)));
   return (
     <div className="space-y-5">
@@ -247,6 +250,18 @@ function ListaFormatos({ onElegir: setFormato, onRegistro, onInventario }: { onE
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
             Consulta y reimprime lo emitido cada día. Las anulaciones y eliminaciones las aprueba el administrador.
+          </CardContent>
+        </Card>
+      </button>
+      <button type="button" onClick={onNotas} className="block w-full text-left">
+        <Card className="border-primary/40 transition hover:border-primary hover:shadow-soft">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ClipboardList className="h-5 w-5 text-primary" /> Registro de notas enviadas
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm text-muted-foreground">
+            Notas numeradas en secuencia, con destinatario, fecha de entrega, quién la confeccionó, recibido y fecha de recibo. Se imprime por rango de fechas.
           </CardContent>
         </Card>
       </button>

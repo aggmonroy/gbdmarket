@@ -584,6 +584,11 @@ export type Database = {
           id: string
           impresiones: number
           motivo_resolucion: string | null
+          nota_destinatario: string | null
+          nota_fecha_entrega: string | null
+          nota_fecha_recibo: string | null
+          nota_numero: number | null
+          nota_recibido_por: string | null
           numero: string
           resuelto_en: string | null
           resuelto_por: string | null
@@ -602,6 +607,11 @@ export type Database = {
           id?: string
           impresiones?: number
           motivo_resolucion?: string | null
+          nota_destinatario?: string | null
+          nota_fecha_entrega?: string | null
+          nota_fecha_recibo?: string | null
+          nota_numero?: number | null
+          nota_recibido_por?: string | null
           numero: string
           resuelto_en?: string | null
           resuelto_por?: string | null
@@ -619,6 +629,11 @@ export type Database = {
           id?: string
           impresiones?: number
           motivo_resolucion?: string | null
+          nota_destinatario?: string | null
+          nota_fecha_entrega?: string | null
+          nota_fecha_recibo?: string | null
+          nota_numero?: number | null
+          nota_recibido_por?: string | null
           numero?: string
           resuelto_en?: string | null
           resuelto_por?: string | null

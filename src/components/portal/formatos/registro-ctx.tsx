@@ -12,6 +12,7 @@ export type Apertura = {
   id: string;
   numero: string;
   estado: EstadoDocumento;
+  nota?: number | null;
   clave: string;
   datos: { borrador?: unknown; anexos?: ImagenGuardada[] } | null;
 };
@@ -100,6 +101,7 @@ export function useRegistrable<T>(clave: string, datos: T, aplicar: (borrador: T
         id: apertura.id,
         numero: apertura.numero,
         estado: apertura.estado,
+        nota: apertura.nota ?? null,
         modo: "reabierto",
         original: huella(borrador, apertura.datos?.anexos),
       });
@@ -161,6 +163,7 @@ export function useEmitir() {
           id: r.id,
           numero: r.numero,
           estado: "vigente",
+          nota: r.nota ?? null,
           modo: decision === "reimprimir" ? (ctx.doc?.modo ?? "reabierto") : "nuevo",
           original: contenido,
         };
@@ -188,7 +191,9 @@ export function MarcaDocumento({ doc }: { doc: DocumentoAbierto | null }) {
   if (!doc) return null;
   return (
     <>
-      <div className="fmt-numdoc">Doc. Nº {doc.numero}</div>
+      <div className="fmt-numdoc">
+        {doc.nota ? `Nota N.º ${doc.nota} · ` : ""}Doc. Nº {doc.numero}
+      </div>
       {doc.estado !== "vigente" && (
         <div className="fmt-anulado" aria-label={`Documento ${doc.estado}`}>
           {doc.estado === "anulado" ? "ANULADO" : "ELIMINADO"}

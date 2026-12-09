@@ -5,6 +5,9 @@
 - [x] Formatos nuevos de los Excel: arqueo de caja y caja menuda (con fotos de comprobantes de WhatsApp), pedido con proveedor manual, traslados Línea Blanca y envío a El Progreso (con sucursal de origen y destino), control de documentos, consulta de retiros, control de horas, solicitud de roles y solicitud de cambios.
 - [ ] Comprobar registro y edición de una garantía desde una sesión de colaborador; falta una sesión autorizada del portal.
 
+- [x] Registro de notas enviadas (morosidad, pignorar y transferencia): sin número en diciembre 2026, secuencia desde 1 en enero 2027; destinatario, entrega, confeccionada por, recibido y fecha de recibo; imprimible por rango de fechas.
+- [x] Foto de cédula: pegar desde el portapapeles y recorte automático por el borde, sin marco.
+
 ## Completados
 - [x] Seis formatos nuevos (dic 2026): nota de morosidad vencida / no vencida, autorización de dirección (sin registro), orden de cheque, pignorar ahorros y transferencia a CXC con foto de cédula, y cuadre de NT; probados en el portal.
 - [x] Arqueo de caja: sumas tipo +10+15+20 en BAC, cheques, Yappy, ACH y anulación; observaciones antes de la firma; hoja hasta la firma en una sola página carta.

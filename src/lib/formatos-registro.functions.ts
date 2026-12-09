@@ -17,6 +17,17 @@ import {
   veTodoElRegistro,
   type AccionDocumento,
 } from "./formatos-registro";
+import { requireEscritura } from "./garantias.server";
+import {
+  actualizarNotaSchema,
+  destinatarioNota,
+  NOTAS,
+  esNota,
+  listarNotasSchema,
+  numeraNota,
+  siguienteNumeroNota,
+  type NotaFila,
+} from "./notas-registro";
 
 const COLUMNAS_LISTA =
   "id,numero,formato,clave,titulo,fecha,emitido_por,estado,impresiones,resuelto_en,resuelto_por,motivo_resolucion,created_at,updated_at";
@@ -44,7 +55,7 @@ export const registrarEmision = createServerFn({ method: "POST" })
     const hoy = hoyPanama();
 
     if (data.id && data.accion !== "crear") {
-      const doc = await documentoVisible(sb, s, data.id, "id,numero,estado,emitido_por,fecha,impresiones");
+      const doc = await documentoVisible(sb, s, data.id, "id,numero,estado,emitido_por,fecha,impresiones,nota_numero");
       if (doc.estado !== "vigente") throw new Error("Este documento está anulado; no se puede volver a emitir.");
       const propio = doc.emitido_por === s.cid && doc.fecha === hoy;
       if (data.accion === "reimprimir" || propio) {
@@ -52,15 +63,32 @@ export const registrarEmision = createServerFn({ method: "POST" })
         if (data.accion === "actualizar") patch.datos = data.datos ?? {};
         const { error } = await sb.from("formato_documentos").update(patch).eq("id", doc.id);
         if (error) throw new Error(error.message);
-        return { id: doc.id as string, numero: doc.numero as string, nuevo: false };
+        return { id: doc.id as string, numero: doc.numero as string, nota: (doc.nota_numero ?? null) as number | null, nuevo: false };
       }
       // Un documento de otro día u otra persona no se modifica: se emite uno nuevo.
     }
 
-    for (let intento = 0; intento < 4; intento++) {
+    // Las notas llevan además su propia secuencia, que no se repite.
+    // Las anteriores al inicio de la secuencia se guardan solo con su fecha.
+    const nota = esNota(data.formato);
+    const numerada = nota && numeraNota(hoy);
+    let choques = 0;
+    for (let intento = 0; intento < 6; intento++) {
       const { data: numero, error: e1 } = await sb.rpc("next_numero_documento", { _fecha: hoy });
       if (e1) throw new Error(e1.message);
-      const sufijo = intento ? `-${intento}` : "";
+      const sufijo = choques ? `-${choques}` : "";
+      let extra: Record<string, unknown> = {};
+      if (numerada) {
+        const { data: ult, error: e2 } = await sb
+          .from("formato_documentos")
+          .select("nota_numero")
+          .not("nota_numero", "is", null)
+          .order("nota_numero", { ascending: false })
+          .limit(1);
+        if (e2) throw new Error(e2.message);
+        extra = { nota_numero: siguienteNumeroNota(ult?.[0]?.nota_numero) };
+      }
+      if (nota) extra["nota_destinatario"] = destinatarioNota(data.formato, (data.datos as any)?.borrador);
       const { data: fila, error } = await sb
         .from("formato_documentos")
         .insert({
@@ -71,13 +99,76 @@ export const registrarEmision = createServerFn({ method: "POST" })
           fecha: hoy,
           datos: data.datos ?? {},
           emitido_por: s.cid,
+          ...extra,
         })
-        .select("id,numero")
+        .select("id,numero,nota_numero")
         .single();
-      if (!error) return { id: fila.id as string, numero: fila.numero as string, nuevo: true };
+      if (!error) {
+        return { id: fila.id as string, numero: fila.numero as string, nota: (fila.nota_numero ?? null) as number | null, nuevo: true };
+      }
       if (error.code !== "23505") throw new Error(error.message);
+      // Otra persona tomó el mismo número: se vuelve a intentar con el siguiente.
+      if (!String(error.message).includes("nota_numero")) choques++;
     }
     throw new Error("No se pudo numerar el documento; intenta de nuevo.");
+  });
+
+/** Registro de notas enviadas en el rango de fechas, en el orden en que se emitieron. */
+export const listarNotas = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => listarNotasSchema.parse(d))
+  .handler(async ({ data }): Promise<NotaFila[]> => {
+    await verifySesion(data.token);
+    const sb = await admin();
+    const { data: rows, error } = await sb
+      .from("formato_documentos")
+      .select(
+        "id,numero,formato,fecha,estado,emitido_por,nota_numero,nota_destinatario,nota_fecha_entrega,nota_recibido_por,nota_fecha_recibo,created_at,fecha_nota:datos->borrador->>fecha,nombre:datos->borrador->>nombre",
+      )
+      .in("formato", Object.keys(NOTAS))
+      .neq("estado", "eliminado")
+      .gte("fecha", data.desde)
+      .lte("fecha", data.hasta)
+      .order("fecha", { ascending: true })
+      .order("created_at", { ascending: true })
+      .limit(2000);
+    if (error) throw new Error(error.message);
+    const nombres = await nombresColaboradores(sb);
+    return (rows ?? []).map((r: any) => ({
+      id: r.id,
+      numero: r.numero,
+      formato: r.formato,
+      fecha: r.fecha,
+      fecha_nota: typeof r.fecha_nota === "string" && r.fecha_nota ? r.fecha_nota : r.fecha,
+      estado: r.estado,
+      nota_numero: r.nota_numero ?? null,
+      destinatario: r.nota_destinatario ?? destinatarioNota(r.formato, { nombre: r.nombre }),
+      fecha_entrega: r.nota_fecha_entrega ?? "",
+      confeccionada_por: r.emitido_por ? nombres.get(r.emitido_por) ?? "—" : "—",
+      recibido_por: r.nota_recibido_por ?? "",
+      fecha_recibo: r.nota_fecha_recibo ?? "",
+    }));
+  });
+
+/** Anota la entrega y el recibo de una nota. */
+export const actualizarNota = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => actualizarNotaSchema.parse(d))
+  .handler(async ({ data }) => {
+    await requireEscritura(data.token);
+    const sb = await admin();
+    const { data: filas, error } = await sb
+      .from("formato_documentos")
+      .update({
+        nota_fecha_entrega: data.fecha_entrega || null,
+        nota_recibido_por: data.recibido_por || null,
+        nota_fecha_recibo: data.fecha_recibo || null,
+      })
+      .eq("id", data.id)
+      .eq("estado", "vigente")
+      .in("formato", Object.keys(NOTAS))
+      .select("id");
+    if (error) throw new Error(error.message);
+    if (!filas?.length) throw new Error("La nota no existe o está anulada");
+    return { ok: true };
   });
 
 /** Registro diario: documentos emitidos en el rango de fechas, sin su contenido. */
@@ -138,6 +229,7 @@ export const abrirDocumento = createServerFn({ method: "POST" })
       titulo: string;
       fecha: string;
       estado: "vigente" | "anulado" | "eliminado";
+      nota_numero: number | null;
       datos: { borrador?: any; anexos?: { id: string; src: string; nota: string }[] } | null;
     };
   });

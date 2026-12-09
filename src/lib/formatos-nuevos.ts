@@ -77,6 +77,82 @@ export function recorteCedula(w: number, h: number): { sx: number; sy: number; s
   return { sx: 0, sy: Math.round((h - sh) / 2), sw: w, sh };
 }
 
+export type Caja = { x: number; y: number; w: number; h: number };
+
+/** Diferencia de color (0-255) a partir de la cual un punto ya no es fondo. */
+const UMBRAL_FONDO = 38;
+
+const mediana = (xs: number[]) => {
+  const o = [...xs].sort((a, b) => a - b);
+  return o[Math.floor(o.length / 2)] ?? 0;
+};
+
+/**
+ * Busca el borde de la cédula en una foto (puntos RGBA) tomada sobre un fondo parejo:
+ * el color del fondo sale del marco exterior de la imagen y la cédula es la zona que se
+ * distingue de él. Devuelve null cuando no hay un fondo parejo alrededor (la foto ya
+ * viene ajustada a la cédula) o cuando lo encontrado es demasiado pequeño para ser la cédula.
+ */
+export function bordeCedula(px: ArrayLike<number>, w: number, h: number): Caja | null {
+  if (w < 8 || h < 8 || px.length < w * h * 4) return null;
+  const marco: number[] = [];
+  for (let x = 0; x < w; x++) marco.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) marco.push(y * w, y * w + w - 1);
+  const fondo = [0, 1, 2].map((c) => mediana(marco.map((i) => px[i * 4 + c] ?? 0)));
+  const distinto = (i: number) =>
+    Math.max(
+      Math.abs((px[i * 4] ?? 0) - (fondo[0] ?? 0)),
+      Math.abs((px[i * 4 + 1] ?? 0) - (fondo[1] ?? 0)),
+      Math.abs((px[i * 4 + 2] ?? 0) - (fondo[2] ?? 0)),
+    ) > UMBRAL_FONDO;
+  if (marco.filter((i) => !distinto(i)).length < marco.length * 0.8) return null;
+
+  const cols = new Array<number>(w).fill(0);
+  const filas = new Array<number>(h).fill(0);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (distinto(y * w + x)) {
+        cols[x] = (cols[x] ?? 0) + 1;
+        filas[y] = (filas[y] ?? 0) + 1;
+      }
+    }
+  }
+  // Una línea pertenece a la cédula si tiene suficientes puntos distintos al fondo (descarta motas sueltas).
+  const limites = (xs: number[]): [number, number] | null => {
+    const min = Math.max(2, Math.max(...xs) * 0.15);
+    const a = xs.findIndex((v) => v >= min);
+    if (a < 0) return null;
+    let b = xs.length - 1;
+    while (b > a && (xs[b] ?? 0) < min) b--;
+    return [a, b];
+  };
+  const lx = limites(cols);
+  const ly = limites(filas);
+  if (!lx || !ly) return null;
+  const caja = { x: lx[0], y: ly[0], w: lx[1] - lx[0] + 1, h: ly[1] - ly[0] + 1 };
+  if (caja.w * caja.h < w * h * 0.12) return null;
+  return caja;
+}
+
+/** Cuánto puede diferir la proporción encontrada de la real para considerarla la cédula completa. */
+const TOLERANCIA_CEDULA = 0.15;
+
+/**
+ * Zona final de la foto (ya derecha) que se imprime en 8.5 × 5.5 cm. Si se encontró el
+ * borde y su proporción es la de una cédula, se usa completa para que coincida con la
+ * original; si no, se toma el centro con la proporción exacta.
+ */
+export function ajusteCedula(w: number, h: number, bordeEncontrado: boolean): { sx: number; sy: number; sw: number; sh: number } {
+  const ratio = CEDULA_CM.ancho / CEDULA_CM.alto;
+  if (bordeEncontrado && w > 0 && h > 0 && Math.abs(w / h / ratio - 1) <= TOLERANCIA_CEDULA) {
+    return { sx: 0, sy: 0, sw: w, sh: h };
+  }
+  return recorteCedula(w, h);
+}
+
+/** Una cédula fotografiada de pie (más alta que ancha) se acuesta antes de recortarla. */
+export const cedulaDePie = (w: number, h: number) => h > w * 1.1;
+
 // ---------------------------------------------------------------- Cuadre de NT (FORMATO.xlsx)
 
 export const FILAS_VENTAS_NT = 40;
