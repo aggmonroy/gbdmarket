@@ -16,6 +16,7 @@ export function ListaProveedoresCard({
   /** Dónde caen los artículos copiados, para los avisos (ej. "el pedido"). */
   destino?: string;
 }) {
+  const aDestino = `a ${destino}`.replace(/^a el /, "al ");
   const abierta = useRef(false);
   const ultimo = useRef<string | null>(null);
   const [texto, setTexto] = useState("");
@@ -42,7 +43,7 @@ export function ListaProveedoresCard({
     toast.success(
       arts.length === 1
         ? `Agregado: ${arts[0]!.modelo || arts[0]!.descripcion}`
-        : `Se agregaron ${arts.length} artículos a ${destino}`,
+        : `Se agregaron ${arts.length} artículos ${aDestino}`,
     );
     return true;
   };
@@ -97,7 +98,7 @@ export function ListaProveedoresCard({
         <div>
           <p className="text-xs font-bold uppercase tracking-wide text-[#535E6F]">Lista de precios de proveedores</p>
           <p className="text-[11px] text-[#68758A]">
-            En la lista, toca «Copiar ficha» en el artículo (no «Copiar enlace») y regresa: se agrega a {destino} con su modelo, descripción y precio de proveedor.
+            En la lista, toca «Copiar ficha» en el artículo (no «Copiar enlace») y regresa: se agrega {aDestino} con su modelo, descripción y precio de proveedor.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
