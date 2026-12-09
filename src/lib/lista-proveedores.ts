@@ -200,3 +200,31 @@ export function leerArticulosCopiados(texto: string | null | undefined): Articul
     })
     .filter((x): x is ArticuloCopiado => !!x);
 }
+
+/**
+ * Igual que leerArticulosCopiados, pero si la ficha no trae un precio reconocible
+ * devuelve el artículo con modelo y descripción y precio 0, para escribirlo a mano.
+ */
+export function leerFicha(texto: string | null | undefined): ArticuloCopiado[] {
+  const arts = leerArticulosCopiados(texto);
+  if (arts.length) return arts;
+  const t = limpiarFicha(texto ?? "");
+  if (!t || t.length > 4000 || esSoloEnlace(texto) || /^[[{]/.test(t)) return [];
+  const a: Partial<ArticuloCopiado> = {};
+  const sueltas: string[] = [];
+  for (const l of t.split("\n").map((x) => x.trim()).filter(Boolean)) {
+    const m = l.match(/^([^:=]{2,30})\s*[:=]\s*(.+)$/);
+    const campo = m ? campoDe(m[1]!) : null;
+    if (m && campo) {
+      if (campo === "precio") a.precio ||= leerPrecio(m[2]);
+      else if (!a[campo]) a[campo] = m[2]!.trim();
+    } else if (!PRECIO_SOLO.test(l)) sueltas.push(l);
+    else a.precio ||= leerPrecio(l);
+  }
+  a.descripcion ||= sueltas[0] ?? "";
+  a.modelo ||= sueltas.flatMap((s) => s.split(/\s+/)).find(pareceModelo) ?? "";
+  const modelo = (a.modelo ?? "").trim();
+  const descripcion = (a.descripcion ?? "").trim().slice(0, 300);
+  if (!modelo && !descripcion) return [];
+  return [{ modelo, descripcion, precio: a.precio ?? 0, ...(a.proveedor?.trim() ? { proveedor: a.proveedor.trim() } : {}) }];
+}

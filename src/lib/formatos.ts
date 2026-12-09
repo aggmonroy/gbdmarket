@@ -194,7 +194,7 @@ export function agregarArticulosAPedido(
 ): LineaPedido[] {
   const out = lineas.map((l) => ({ ...l }));
   for (const a of articulos) {
-    const nueva = { cantidad: "1", modelo: a.modelo.toUpperCase(), descripcion: a.descripcion.toUpperCase(), precio: a.precio.toFixed(2) };
+    const nueva = { cantidad: "1", modelo: a.modelo.toUpperCase(), descripcion: a.descripcion.toUpperCase(), precio: a.precio > 0 ? a.precio.toFixed(2) : "" };
     const i = out.findIndex(lineaPedidoLibre);
     if (i >= 0) out[i] = { ...out[i]!, ...nueva };
     else out.push({ ...lineaPedidoVacia(), ...nueva });

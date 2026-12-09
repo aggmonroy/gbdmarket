@@ -9,7 +9,7 @@ export function articuloAProducto(a: ArticuloCopiado): ProductoInput {
     nombre: a.descripcion || a.modelo,
     referencia: a.modelo,
     descripcion,
-    precioProveedor: String(a.precio),
+    precioProveedor: a.precio > 0 ? String(a.precio) : "",
   };
 }
 

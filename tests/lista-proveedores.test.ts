@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esSoloEnlace, leerArticulosCopiados, leerPrecio } from "../src/lib/lista-proveedores";
+import { esSoloEnlace, leerArticulosCopiados, leerFicha, leerPrecio } from "../src/lib/lista-proveedores";
 
 describe("artículo copiado de la lista de precios de proveedores", () => {
   it("lee precios con B/., $ y miles", () => {
@@ -78,5 +78,15 @@ describe("«Copiar ficha» con formato de WhatsApp", () => {
     expect(a?.modelo).toBe("RT38K5930SL");
     expect(a?.descripcion).toBe("Refrigeradora Samsung 13 pies");
     expect(a?.precio).toBe(725);
+  });
+});
+
+describe("ficha sin precio reconocible", () => {
+  it("igual llena modelo y descripción, con precio vacío para escribirlo a mano", () => {
+    const [a] = leerFicha("Abanico de 16 pulgadas color blanco NST STE-40HAJEE\nMarca: NST\nDisponibilidad: En stock");
+    expect(a).toMatchObject({ modelo: "STE-40HAJEE", descripcion: "Abanico de 16 pulgadas color blanco NST STE-40HAJEE", precio: 0, proveedor: "NST" });
+  });
+  it("un enlace solo sigue sin agregar nada", () => {
+    expect(leerFicha("https://claude.ai/artifact/abc")).toEqual([]);
   });
 });
