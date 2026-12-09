@@ -343,6 +343,11 @@ textarea.fmt-in { resize: vertical; border: 1px solid var(--report-ink); display
 .fmt-exp-seccion + .fmt-exp-seccion { margin-top: 10px; }
 .fmt-exp-apc .fmt-apc { border-bottom: 0; padding-bottom: 0; }
 .fmt-exp-apc .fmt-legal { font-size: 9.5px; line-height: 1.3; }
+/* La Ley 81 comparte hoja con la APC dentro del expediente */
+.fmt-exp-ley81 .fmt-datos { font-size: 10px; line-height: 1.3; }
+.fmt-exp-ley81 .fmt-datos p, .fmt-exp-ley81 .fmt-datos ul { margin-bottom: 4px; }
+.fmt-exp-ley81 .fmt-datos__firma { margin-top: 10px; }
+.fmt-exp-ley81 .fmt-datos__firma .fmt-raya { min-height: 24px; }
 /* Notas y cartas (morosidad, dirección, cheque, ahorros) */
 .fmt-escrito { font-size: 13.5px; line-height: 1.55; text-align: justify; }
 .fmt-escrito > * + * { margin-top: 9px; }
@@ -370,6 +375,25 @@ textarea.fmt-in { resize: vertical; border: 1px solid var(--report-ink); display
 .fmt-cedula__acciones button { display: inline-flex; padding: 4px; border: 1px solid #aaa; border-radius: 999px; background: #fff; color: #333; cursor: pointer; }
 .fmt-cedula__pegar { width: 100%; min-height: 34px; padding: 5px 8px; font-size: 11px; }
 .fmt-escrito__nota-auto { font: 400 11px Arial, sans-serif; color: #666; }
+/* Membrete de las notas (igual al Word de notas de morosidad) */
+.fmt-membrete { display: grid; grid-template-columns: 92px minmax(0, 1fr) 118px; gap: 8px; align-items: center; color: #000; font-family: "Bookman Old Style", Bookman, "URW Bookman", "Bookman URW", "Noto Serif", Georgia, serif; line-height: 1.12; }
+.fmt-membrete img { width: 92px; height: auto; }
+.fmt-membrete__centro { text-align: center; white-space: nowrap; }
+.fmt-membrete__coop { font-size: 16.5px; }
+.fmt-membrete__nombre { font-size: 28px; font-weight: 700; }
+.fmt-membrete__seccion { font-size: 23px; font-weight: 700; }
+.fmt-membrete__dir { font-size: 10.5px; line-height: 1.3; }
+.fmt-membrete__suc { align-self: start; padding-top: 8px; display: flex; flex-direction: column; font-size: 8.5px; line-height: 1.35; }
+.fmt-escrito__centro { text-align: center !important; text-decoration: underline; }
+.fmt-cliente-cedula { margin-top: 10px; break-inside: avoid; }
+/* Texto con formato (nota de comunicación interna) */
+.fmt-texto__barra { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 3px; }
+.fmt-texto__barra button { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px; padding: 0 5px; border: 1px solid #aaa; border-radius: 4px; background: #fafafa; color: #333; font: 12px Arial, sans-serif; cursor: pointer; }
+.fmt-texto__barra button[aria-pressed="true"] { background: #1f2937; border-color: #1f2937; color: #fff; }
+.fmt-texto textarea.fmt-in { border: 0; resize: vertical; field-sizing: content; min-height: 2.6em; }
+.fmt-texto .fmt-out--block { border: 0; padding: 0; min-height: 1.3em; }
+.fmt-interna__asunto { display: flex; gap: 6px; font-weight: 700; }
+.fmt-interna__asunto > span:last-child { flex: 1; min-width: 0; }
 /* Registro de notas enviadas */
 .fmt-notas th { font-size: 11px; }
 .fmt-notas td { font-size: 12px; height: 28px; }

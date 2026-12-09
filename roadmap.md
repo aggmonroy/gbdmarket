@@ -9,6 +9,7 @@
 - [x] Foto de cédula: pegar desde el portapapeles y recorte automático por el borde, sin marco.
 
 ## Completados
+- [x] Membrete original del Word en las notas, nota de comunicación interna, imágenes anexas en notas, cheque, roles y cambios, cédula bajo los datos del cliente y APC + Ley 81 en una hoja del expediente.
 - [x] Seis formatos nuevos (dic 2026): nota de morosidad vencida / no vencida, autorización de dirección (sin registro), orden de cheque, pignorar ahorros y transferencia a CXC con foto de cédula, y cuadre de NT; probados en el portal.
 - [x] Arqueo de caja: sumas tipo +10+15+20 en BAC, cheques, Yappy, ACH y anulación; observaciones antes de la firma; hoja hasta la firma en una sola página carta.
 - [x] Botón "Formatos" de la barra regresa a la lista de formatos.

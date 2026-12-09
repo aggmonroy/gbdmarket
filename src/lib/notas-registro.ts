@@ -6,6 +6,7 @@ export const NOTAS: Record<string, { nombre: string }> = {
   "nota-morosa": { nombre: "Nota de morosidad" },
   "pignorar-ahorros": { nombre: "Pignorar ahorros" },
   "transferencia-ahorros": { nombre: "Transferencia de ahorros a CXC" },
+  "nota-interna": { nombre: "Comunicación interna" },
 };
 
 export const esNota = (formato: string) => Object.hasOwn(NOTAS, formato);
@@ -27,9 +28,14 @@ const COOPERATIVA = "Cooperativa Gladys B. de Ducasa, R.L.";
 
 /**
  * A quién va dirigida la nota: la de morosidad, al cliente; las de ahorros
- * van dirigidas a la Cooperativa y se anota el asociado que la firma.
+ * van dirigidas a la Cooperativa y se anota el asociado que la firma; la comunicación
+ * interna, a quien se escribió como destinatario (sus dos primeras líneas).
  */
 export function destinatarioNota(formato: string, borrador: unknown): string {
+  if (formato === "nota-interna") {
+    const d = (borrador as { destinatario?: { texto?: unknown } } | null)?.destinatario?.texto;
+    return String(d ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 2).join(", ").slice(0, 200);
+  }
   const nombre = String((borrador as { nombre?: unknown } | null)?.nombre ?? "").trim();
   if (formato === "nota-morosa") return nombre.slice(0, 160);
   return `${COOPERATIVA}${nombre ? ` (asociado: ${nombre})` : ""}`.slice(0, 200);

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ClipboardPaste, Download, ImagePlus, Loader2, Printer, RotateCcw, X, type LucideIcon } from "lucide-react";
 import logo from "@/assets/logo-cooperativa-gbd.png";
+import logoMembrete from "@/assets/logo-membrete-notas.png";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -8,7 +9,7 @@ import { entregarFormatoPdf, generarFormatoPdf } from "@/lib/formato-pdf";
 import { cn } from "@/lib/utils";
 import { paginasComprobantes } from "@/lib/comprobantes-paginas";
 import { ESTADO_DOCUMENTO_LABEL } from "@/lib/formatos-registro";
-import { MarcaDocumento, useEmitir, useRegistrable } from "./registro-ctx";
+import { MarcaDocumento, useAnexosRegistrables, useEmitir, useRegistrable } from "./registro-ctx";
 
 export type Orientacion = "portrait" | "landscape";
 
@@ -440,6 +441,34 @@ export function ControlFilas({ onAgregar, onQuitar, puedeQuitar }: { onAgregar: 
   );
 }
 
+/** Membrete de las notas, igual al del Word de notas de morosidad (FORMATO DE NOTAS MOROSAS.docx). */
+export function MembreteNota() {
+  return (
+    <div className="fmt-membrete">
+      <img src={logoMembrete} alt="Cooperativa GBD" />
+      <div className="fmt-membrete__centro">
+        <div className="fmt-membrete__coop">COOPERATIVA DE SERVICIOS INTEGRALES</div>
+        <div className="fmt-membrete__nombre">GLADYS B. DE DUCASA, R.L.</div>
+        <div className="fmt-membrete__seccion">SECCIÓN LÍNEA BLANCA</div>
+        <div className="fmt-membrete__dir">Av. Moisés Espino, Las Tablas, Provincia de Los Santos, República de Panamá</div>
+        <div className="fmt-membrete__dir">www.coopgbd.com</div>
+      </div>
+      <div className="fmt-membrete__suc">
+        <b>Sucursal Las Tablas</b>
+        <span>Whatsapp: 6784-1941</span>
+        <b>Sucursal Tonosí</b>
+        <span>Whatsapp: 6871-1242</span>
+      </div>
+    </div>
+  );
+}
+
+/** Imágenes anexas de un formato: se guardan con el documento y se imprimen en hojas aparte. */
+export function AnexosDe({ clave, titulo = "Anexos" }: { clave: string; titulo?: string }) {
+  const [anexos, setAnexos] = useAnexosRegistrables(clave);
+  return <AnexosImagenes titulo={titulo} item="anexo" imagenes={anexos} onChange={setAnexos} />;
+}
+
 /** Encabezado institucional de los formatos (logo, cooperativa, sección y título). */
 export function Encabezado({ seccion, titulo, children }: { seccion?: string; titulo: ReactNode; children?: ReactNode }) {
   return (
@@ -496,13 +525,18 @@ function imagenesDe(data: DataTransfer | null): File[] {
  */
 export function AnexosImagenes({
   titulo = "Anexos: comprobantes",
+  item = "comprobante",
   imagenes,
   onChange,
 }: {
   titulo?: string;
+  /** Cómo se llama cada imagen: "comprobante" en los arqueos, "anexo" en notas y solicitudes. */
+  item?: "comprobante" | "anexo";
   imagenes: ImagenAnexa[];
   onChange: (imgs: ImagenAnexa[]) => void;
 }) {
+  const esComprobante = item === "comprobante";
+  const Item = esComprobante ? "Comprobante" : "Anexo";
   const inputRef = useRef<HTMLInputElement>(null);
   const pegarRef = useRef<HTMLDivElement>(null);
   const [cargando, setCargando] = useState(false);
@@ -529,7 +563,7 @@ export function AnexosImagenes({
     }
     if (nuevas.length) {
       onChange([...actuales.current, ...nuevas]);
-      toast.success(nuevas.length === 1 ? "Comprobante anexado" : `${nuevas.length} comprobantes anexados`);
+      toast.success(nuevas.length === 1 ? `${Item} anexado` : `${nuevas.length} ${item}s anexados`);
     }
     setCargando(false);
     if (inputRef.current) inputRef.current.value = "";
@@ -621,15 +655,15 @@ export function AnexosImagenes({
           const i = numeroPagina * 6 + indice;
           return (
           <figure key={img.id} className="fmt-anexo">
-            <img src={img.src} alt={img.nota || `Comprobante ${i + 1}`} />
+            <img src={img.src} alt={img.nota || `${Item} ${i + 1}`} />
             <figcaption>
               <Celda
                 value={img.nota}
                 onChange={(v) => onChange(imagenes.map((x) => (x.id === img.id ? { ...x, nota: v } : x)))}
-                placeholder="Detalle (ej. Yappy B/. 25.00)"
-                label={`Detalle del comprobante ${i + 1}`}
+                placeholder={esComprobante ? "Detalle (ej. Yappy B/. 25.00)" : "Descripción (opcional)"}
+                label={`Detalle del ${item} ${i + 1}`}
                 align="center"
-                mostrar={img.nota || `Comprobante ${i + 1}`}
+                mostrar={img.nota || `${Item} ${i + 1}`}
               />
             </figcaption>
             <Button
@@ -637,7 +671,7 @@ export function AnexosImagenes({
               variant="outline"
               size="icon"
               className="fmt-noprint fmt-anexo__quitar"
-              aria-label={`Quitar comprobante ${i + 1}`}
+              aria-label={`Quitar ${item} ${i + 1}`}
               onClick={() => onChange(imagenes.filter((x) => x.id !== img.id))}
             >
               <X className="h-4 w-4" />
@@ -660,7 +694,7 @@ export function AnexosImagenes({
           />
           <button type="button" className="fmt-btn inline-flex items-center gap-1" onClick={() => inputRef.current?.click()} disabled={cargando}>
             {cargando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
-            Anexar fotos de comprobantes
+            {esComprobante ? "Anexar fotos de comprobantes" : "Anexar imágenes"}
           </button>
           <button type="button" className="fmt-btn inline-flex items-center gap-1" onClick={() => void pegarDesdeBoton()} disabled={cargando}>
             <ClipboardPaste className="h-4 w-4" />
@@ -693,7 +727,8 @@ export function AnexosImagenes({
           }}
         />
         <p className="text-xs text-muted-foreground">
-          Capturas de WhatsApp (Yappy, ACH, BAC…). Las fotos se guardan con el documento al imprimir o descargar.
+          {esComprobante ? "Capturas de WhatsApp (Yappy, ACH, BAC…). " : "Fotos o capturas que acompañan el documento; se imprimen en hojas aparte, seis por página. "}
+          Las fotos se guardan con el documento al imprimir o descargar.
         </p>
       </div>
     </div>

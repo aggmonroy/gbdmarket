@@ -10,6 +10,7 @@ import {
   Landmark,
   PiggyBank,
   Scale,
+  Mail,
   Contact,
   FileSignature,
   Download,
@@ -58,6 +59,7 @@ import { FORMATOS_SIN_REGISTRO } from "@/lib/formatos-nuevos";
 import { RegistroPanel } from "./formatos/RegistroPanel";
 import { InventarioPanel } from "./formatos/InventarioPanel";
 import { NotasPanel } from "./formatos/NotasPanel";
+import { NotaInternaEditor } from "./formatos/nota-interna";
 import { MarcaDocumento, RegistroProvider, useEmitir, useRegistrable, type Apertura } from "./formatos/registro-ctx";
 import { AvisoDocumento } from "./formatos/hoja";
 import { ClipboardList } from "lucide-react";
@@ -87,6 +89,7 @@ type Formato =
   | "roles"
   | "cambios"
   | "nota-morosa"
+  | "nota-interna"
   | "autorizacion-direccion"
   | "orden-cheque"
   | "pignorar-ahorros"
@@ -97,6 +100,7 @@ const FORMATOS: { id: Formato; titulo: string; descripcion: string; icono: Lucid
   { id: "arqueo-caja", titulo: "Arqueo de caja", descripcion: "Billetes, monedas, BAC, cheques, Yappy, ACH y anulación; resta el fondo y marca sobrante o faltante. Con fotos de comprobantes.", icono: Calculator, grupo: "Caja" },
   { id: "arqueo-caja-menuda", titulo: "Arqueo de caja menuda", descripcion: "Efectivo y comprobantes con fondo de 100. Con fotos de comprobantes de WhatsApp.", icono: Wallet, grupo: "Caja" },
   { id: "nota-morosa", titulo: "Nota de morosidad", descripcion: "Nota de cobro para morosidad vencida o no vencida: eliges el caso y cambia el texto.", icono: FileWarning, grupo: "Cobros y ahorros" },
+  { id: "nota-interna", titulo: "Nota de comunicación interna", descripcion: "Nota con el membrete de Línea Blanca: destinatario, asunto, cuerpo, remitente e imágenes anexas.", icono: Mail, grupo: "Cobros y ahorros" },
   { id: "pignorar-ahorros", titulo: "Nota para pignorar ahorros", descripcion: "Solicitud del asociado para pignorar ahorros como garantía, con la foto de su cédula.", icono: PiggyBank, grupo: "Cobros y ahorros" },
   { id: "transferencia-ahorros", titulo: "Transferencia de ahorros a CXC", descripcion: "Autorización para abonar con ahorros una cuenta por cobrar de Línea Blanca, con la foto de la cédula.", icono: Landmark, grupo: "Cobros y ahorros" },
   { id: "orden-cheque", titulo: "Orden de confección de cheque", descripcion: "Fecha, monto, cliente, a favor de, concepto, observación y firmas.", icono: Banknote, grupo: "Administración" },
@@ -215,6 +219,8 @@ function EditorDe({ formato, onVolver: volver }: { formato: Formato; onVolver: (
       return <RolesEditor onVolver={volver} />;
     case "cambios":
       return <CambiosEditor onVolver={volver} />;
+    case "nota-interna":
+      return <NotaInternaEditor onVolver={volver} />;
     case "nota-morosa":
       return <NotaMorosaEditor onVolver={volver} />;
     case "autorizacion-direccion":

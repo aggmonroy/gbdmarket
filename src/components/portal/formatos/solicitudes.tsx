@@ -1,6 +1,6 @@
 import { KeyRound, Wrench } from "lucide-react";
 import { fechaCorta, hoyISO } from "@/lib/formatos";
-import { Celda, EditorFormato, Encabezado, LineaDato, nombreArchivo, useBorrador } from "./hoja";
+import { AnexosDe, Celda, EditorFormato, Encabezado, LineaDato, nombreArchivo, useBorrador } from "./hoja";
 
 export const TIPOS_ROL = [
   "CREACIÓN DE USUARIO",
@@ -119,6 +119,7 @@ export function RolesEditor({ onVolver }: { onVolver: () => void }) {
         <FirmaFecha nombre={r.aprobadoPor} fecha={r.fechaAprobacion} onNombre={set("aprobadoPor")} onFecha={set("fechaAprobacion")} pie="JEFE DE DEPARTAMENTO" pieFecha="FECHA DE APROBACIÓN" />
       </section>
       <SeccionInformatica v={r.informatica} onChange={set("informatica")} />
+      <AnexosDe clave="gbd_formato_roles" />
     </EditorFormato>
   );
 }
@@ -174,6 +175,7 @@ export function CambiosEditor({ onVolver }: { onVolver: () => void }) {
         <FirmaFecha nombre={c.aprobadoPor} fecha={c.fechaAprobacion} onNombre={set("aprobadoPor")} onFecha={set("fechaAprobacion")} pie="GERENTE GENERAL" pieFecha="FECHA DE APROBACIÓN" />
       </section>
       <SeccionInformatica v={c.informatica} onChange={set("informatica")} />
+      <AnexosDe clave="gbd_formato_cambios" />
     </EditorFormato>
   );
 }

@@ -18,6 +18,7 @@ import {
   type Declaracion,
   type LineaMonto,
 } from "@/lib/formatos";
+import { FotoCedula } from "./cedula";
 import { Celda, ControlFilas, EditorFormato, Encabezado, EnLinea, editarFila, nombreArchivo, useBorrador } from "./hoja";
 
 export type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -404,7 +405,7 @@ export function DatosClienteHoja({ c, setC }: { c: DatosCliente; setC: Setter<Da
   const set = (k: Exclude<keyof DatosCliente, "articulos">) => (v: string) => setC((x) => ({ ...x, [k]: v }));
   const setArticulo = (i: number, k: keyof ArticuloCliente, v: string) => setC((x) => ({ ...x, articulos: editarFila(x.articulos, i, k, v) }));
   const campo = (k: Exclude<keyof DatosCliente, "articulos">, label: string, extra?: Partial<Parameters<typeof Celda>[0]>) => (
-    <Celda value={c[k]} onChange={set(k)} label={label} {...extra} />
+    <Celda value={c[k] ?? ""} onChange={set(k)} label={label} {...extra} />
   );
 
   return (
@@ -551,6 +552,10 @@ export function DatosClienteHoja({ c, setC }: { c: DatosCliente; setC: Setter<Da
       <div className="fmt-obs">
         <b>OBSERVACIONES:</b>
         {campo("observaciones", "Observaciones", { multilinea: 3 })}
+      </div>
+
+      <div className="fmt-cliente-cedula">
+        <FotoCedula foto={c.foto ?? ""} onChange={(foto) => setC((x) => ({ ...x, foto }))} />
       </div>
     </>
   );

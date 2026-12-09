@@ -3,7 +3,7 @@ import { aplicarComunes, aplicarDireccion, expedienteInicial, vistaDireccion, pa
 
 describe("expediente de crédito", () => {
   it("datos del cliente y APC en la primera hoja, Ley 81 en la segunda, declaración aparte", () => {
-    expect(paginasExpediente({ cliente: true, apc: true, ley81: true, declaracion: true, direccion: false })).toEqual([["cliente", "apc"], ["ley81"], ["declaracion"]]);
+    expect(paginasExpediente({ cliente: true, apc: true, ley81: true, declaracion: true, direccion: false })).toEqual([["cliente"], ["apc", "ley81"], ["declaracion"]]);
   });
   it("un documento quitado no deja hoja vacía", () => {
     expect(paginasExpediente({ cliente: false, apc: true, ley81: false, declaracion: true, direccion: false })).toEqual([["apc"], ["declaracion"]]);
@@ -24,7 +24,7 @@ describe("expediente de crédito", () => {
   });
   it("la autorización de dirección se puede añadir y va en su propia hoja al final", () => {
     expect(expedienteInicial().incluir.direccion).toBe(false);
-    expect(paginasExpediente({ cliente: true, apc: true, ley81: true, declaracion: true, direccion: true })).toEqual([["cliente", "apc"], ["ley81"], ["declaracion"], ["direccion"]]);
+    expect(paginasExpediente({ cliente: true, apc: true, ley81: true, declaracion: true, direccion: true })).toEqual([["cliente"], ["apc", "ley81"], ["declaracion"], ["direccion"]]);
   });
   it("la autorización de dirección se llena con los datos del cliente y devuelve sus cambios", () => {
     let e = expedienteInicial();

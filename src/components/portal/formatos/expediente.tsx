@@ -52,7 +52,11 @@ export function ExpedienteCreditoEditor({ onVolver }: { onVolver: () => void }) 
           </div>
         );
       case "ley81":
-        return <DatosPersonalesHoja p={vistaLey81(e)} setP={setLey81} />;
+        return (
+          <div className="fmt-exp-ley81">
+            <DatosPersonalesHoja p={vistaLey81(e)} setP={setLey81} />
+          </div>
+        );
       case "declaracion":
         return <DeclaracionHoja d={vistaDeclaracion(e)} setD={setDecl} />;
       case "direccion":
@@ -66,7 +70,7 @@ export function ExpedienteCreditoEditor({ onVolver }: { onVolver: () => void }) 
       icono={FolderOpen}
       orientacion="portrait"
       archivo={nombreArchivo(`expediente-credito-${e.cliente.nombre || "cliente"}`, e.cliente.fecha)}
-      ayuda="Llena la toma de datos del cliente: el nombre, la cédula, la fecha y el número de cliente se copian solos en la APC, la Ley 81, la declaración de ingresos y la autorización de dirección. Marca o desmarca los documentos que necesites."
+      ayuda="Los datos del cliente llevan debajo la foto de la cédula; la APC y la Ley 81 salen juntas en la segunda hoja. Llena la toma de datos del cliente: el nombre, la cédula, la fecha y el número de cliente se copian solos en la APC, la Ley 81, la declaración de ingresos y la autorización de dirección. Marca o desmarca los documentos que necesites."
       onVolver={onVolver}
       onReiniciar={reiniciar}
       antes={

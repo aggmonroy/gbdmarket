@@ -8,7 +8,7 @@ export type SeccionExpediente = "cliente" | "apc" | "ley81" | "declaracion" | "d
 
 export const SECCIONES_EXPEDIENTE: { id: SeccionExpediente; titulo: string; pagina: number }[] = [
   { id: "cliente", titulo: "Datos del cliente", pagina: 1 },
-  { id: "apc", titulo: "Autorización de APC", pagina: 1 },
+  { id: "apc", titulo: "Autorización de APC", pagina: 2 },
   { id: "ley81", titulo: "Autorización de uso de datos (Ley 81)", pagina: 2 },
   { id: "declaracion", titulo: "Declaración de ingresos", pagina: 3 },
   { id: "direccion", titulo: "Autorización de uso de dirección", pagina: 4 },
@@ -38,7 +38,7 @@ export function expedienteInicial(): Expediente {
   };
 }
 
-/** Páginas a imprimir: datos del cliente y APC comparten la primera; cada otra va en su propia hoja. */
+/** Páginas a imprimir: los datos del cliente (con la foto de la cédula) van en la primera; la APC y la Ley 81 comparten la segunda; cada otra va en su propia hoja. */
 export function paginasExpediente(incluir: Record<SeccionExpediente, boolean>): SeccionExpediente[][] {
   const paginas = new Map<number, SeccionExpediente[]>();
   for (const s of SECCIONES_EXPEDIENTE) {

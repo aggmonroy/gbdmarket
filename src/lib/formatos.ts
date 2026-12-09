@@ -395,6 +395,8 @@ export type DatosCliente = {
   letraMensual: string;
   letraQuincenal: string;
   observaciones: string;
+  /** Foto de la cédula, ya recortada (va debajo de los datos). */
+  foto?: string;
 };
 
 export function datosClienteInicial(): DatosCliente {

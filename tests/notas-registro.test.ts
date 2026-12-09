@@ -19,6 +19,8 @@ describe("registro de notas", () => {
     expect(destinatarioNota("nota-morosa", { nombre: " JUAN PEREZ " })).toBe("JUAN PEREZ");
     expect(destinatarioNota("pignorar-ahorros", { nombre: "ANA RUIZ" })).toBe("Cooperativa Gladys B. de Ducasa, R.L. (asociado: ANA RUIZ)");
     expect(destinatarioNota("nota-morosa", null)).toBe("");
+    expect(destinatarioNota("nota-interna", { destinatario: { texto: "Licda. Elena Moreno\nGerente General\nE. S. D." } })).toBe("Licda. Elena Moreno, Gerente General");
+    expect(esNota("nota-interna")).toBe(true);
   });
 
   it("en diciembre de 2026 no hay secuencia; desde enero de 2027 se numera", () => {

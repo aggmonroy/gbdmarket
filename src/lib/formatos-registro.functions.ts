@@ -122,7 +122,7 @@ export const listarNotas = createServerFn({ method: "POST" })
     const { data: rows, error } = await sb
       .from("formato_documentos")
       .select(
-        "id,numero,formato,fecha,estado,emitido_por,nota_numero,nota_destinatario,nota_fecha_entrega,nota_recibido_por,nota_fecha_recibo,created_at,fecha_nota:datos->borrador->>fecha,nombre:datos->borrador->>nombre",
+        "id,numero,formato,fecha,estado,emitido_por,nota_numero,nota_destinatario,nota_fecha_entrega,nota_recibido_por,nota_fecha_recibo,created_at,fecha_nota:datos->borrador->>fecha,nombre:datos->borrador->>nombre,dest:datos->borrador->destinatario",
       )
       .in("formato", Object.keys(NOTAS))
       .neq("estado", "eliminado")
@@ -141,7 +141,7 @@ export const listarNotas = createServerFn({ method: "POST" })
       fecha_nota: typeof r.fecha_nota === "string" && r.fecha_nota ? r.fecha_nota : r.fecha,
       estado: r.estado,
       nota_numero: r.nota_numero ?? null,
-      destinatario: r.nota_destinatario ?? destinatarioNota(r.formato, { nombre: r.nombre }),
+      destinatario: r.nota_destinatario ?? destinatarioNota(r.formato, { nombre: r.nombre, destinatario: r.dest }),
       fecha_entrega: r.nota_fecha_entrega ?? "",
       confeccionada_por: r.emitido_por ? nombres.get(r.emitido_por) ?? "—" : "—",
       recibido_por: r.nota_recibido_por ?? "",
