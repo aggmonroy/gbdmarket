@@ -3,7 +3,13 @@ import {
   ArrowLeft,
   ArrowRightLeft,
   Calculator,
+  Banknote,
   Clock,
+  FileWarning,
+  Home,
+  Landmark,
+  PiggyBank,
+  Scale,
   Contact,
   FileSignature,
   Download,
@@ -46,6 +52,9 @@ import { HorasEditor } from "./formatos/horas";
 import { CambiosEditor, RolesEditor } from "./formatos/solicitudes";
 import { ExpedienteCreditoEditor } from "./formatos/expediente";
 import { ApcEditor, DatosClienteEditor, DatosPersonalesEditor, DeclaracionIngresosEditor } from "./formatos/requisitos";
+import { AutorizacionDireccionEditor, NotaMorosaEditor, OrdenChequeEditor, PignorarAhorrosEditor, TransferenciaAhorrosEditor } from "./formatos/cartas";
+import { CuadreNtEditor } from "./formatos/cuadre";
+import { FORMATOS_SIN_REGISTRO } from "@/lib/formatos-nuevos";
 import { RegistroPanel } from "./formatos/RegistroPanel";
 import { InventarioPanel } from "./formatos/InventarioPanel";
 import { MarcaDocumento, RegistroProvider, useEmitir, useRegistrable, type Apertura } from "./formatos/registro-ctx";
@@ -75,11 +84,22 @@ type Formato =
   | "retiros"
   | "horas"
   | "roles"
-  | "cambios";
+  | "cambios"
+  | "nota-morosa"
+  | "autorizacion-direccion"
+  | "orden-cheque"
+  | "pignorar-ahorros"
+  | "transferencia-ahorros"
+  | "cuadre-nt";
 
 const FORMATOS: { id: Formato; titulo: string; descripcion: string; icono: LucideIcon; grupo: string }[] = [
   { id: "arqueo-caja", titulo: "Arqueo de caja", descripcion: "Billetes, monedas, BAC, cheques, Yappy, ACH y anulación; resta el fondo y marca sobrante o faltante. Con fotos de comprobantes.", icono: Calculator, grupo: "Caja" },
   { id: "arqueo-caja-menuda", titulo: "Arqueo de caja menuda", descripcion: "Efectivo y comprobantes con fondo de 100. Con fotos de comprobantes de WhatsApp.", icono: Wallet, grupo: "Caja" },
+  { id: "nota-morosa", titulo: "Nota de morosidad", descripcion: "Nota de cobro para morosidad vencida o no vencida: eliges el caso y cambia el texto.", icono: FileWarning, grupo: "Cobros y ahorros" },
+  { id: "pignorar-ahorros", titulo: "Nota para pignorar ahorros", descripcion: "Solicitud del asociado para pignorar ahorros como garantía, con la foto de su cédula.", icono: PiggyBank, grupo: "Cobros y ahorros" },
+  { id: "transferencia-ahorros", titulo: "Transferencia de ahorros a CXC", descripcion: "Autorización para abonar con ahorros una cuenta por cobrar de Línea Blanca, con la foto de la cédula.", icono: Landmark, grupo: "Cobros y ahorros" },
+  { id: "orden-cheque", titulo: "Orden de confección de cheque", descripcion: "Fecha, monto, cliente, a favor de, concepto, observación y firmas.", icono: Banknote, grupo: "Administración" },
+  { id: "cuadre-nt", titulo: "Cuadre de NT", descripcion: "Ventas y costos por producto, PRE-NT y corrección con débitos y créditos; todo empieza en 0.", icono: Scale, grupo: "Administración" },
   { id: "pedido", titulo: "Pedido a proveedor", descripcion: "Pedido con el proveedor escrito a mano, cantidades, modelos y total.", icono: ShoppingCart, grupo: "Mercancía" },
   { id: "traslado-linea-blanca", titulo: "Traslados de Línea Blanca", descripcion: "Envío y traslado de mercancía con sucursal de origen y de destino.", icono: ArrowRightLeft, grupo: "Mercancía" },
   { id: "traslado-progreso", titulo: "Envío a El Progreso", descripcion: "Mercancía y activo fijo al punto de venta Coop. El Progreso, con origen y destino.", icono: Truck, grupo: "Mercancía" },
@@ -92,6 +112,7 @@ const FORMATOS: { id: Formato; titulo: string; descripcion: string; icono: Lucid
   { id: "declaracion-ingresos", titulo: "Declaración de ingresos de independientes", descripcion: "Ingresos por actividad, costos y gastos; calcula ingresos brutos y ganancia neta. Admite sumas +10+10+10.", icono: FileSignature, grupo: "Requisitos de crédito" },
   { id: "apc", titulo: "Autorización de APC", descripcion: "Autorización de consulta en APC Buró y SVI del Tribunal Electoral; tres copias por hoja.", icono: ShieldCheck, grupo: "Requisitos de crédito" },
   { id: "datos-personales", titulo: "Autorización de uso de datos personales", descripcion: "Autorización según la Ley 81 de 2019, con lugar, fecha, nombre y cédula.", icono: UserCheck, grupo: "Requisitos de crédito" },
+  { id: "autorizacion-direccion", titulo: "Autorización de uso de dirección", descripcion: "Para el expediente de crédito: el propietario de la vivienda autoriza usar su dirección. No se guarda en el registro.", icono: Home, grupo: "Requisitos de crédito" },
   { id: "datos-cliente", titulo: "Datos del cliente (Línea Blanca)", descripcion: "Contacto, dirección, lugar de trabajo, artículos con modelo y descripción, y desglose de pagos.", icono: Contact, grupo: "Requisitos de crédito" },
   { id: "el-esfuerzo", titulo: "Estación El Esfuerzo", descripcion: "Orden de combustible para la estación El Esfuerzo, con fecha, vehículo, placa y firmas editables.", icono: Fuel, grupo: "Combustible" },
   { id: "el-progreso", titulo: "Estación El Progreso", descripcion: "Orden de combustible para Cooperativa El Progreso, R.L. (Sección Línea Blanca), con fecha, vehículo, placa y firmas editables.", icono: Fuel, grupo: "Combustible" },
@@ -129,6 +150,7 @@ export function FormatosPanel({
         formato={formato}
         titulo={info?.titulo ?? formato}
         apertura={apertura}
+        registrar={!FORMATOS_SIN_REGISTRO.includes(formato)}
       >
         <EditorDe formato={formato} onVolver={volver} />
       </RegistroProvider>
@@ -190,6 +212,18 @@ function EditorDe({ formato, onVolver: volver }: { formato: Formato; onVolver: (
       return <RolesEditor onVolver={volver} />;
     case "cambios":
       return <CambiosEditor onVolver={volver} />;
+    case "nota-morosa":
+      return <NotaMorosaEditor onVolver={volver} />;
+    case "autorizacion-direccion":
+      return <AutorizacionDireccionEditor onVolver={volver} />;
+    case "orden-cheque":
+      return <OrdenChequeEditor onVolver={volver} />;
+    case "pignorar-ahorros":
+      return <PignorarAhorrosEditor onVolver={volver} />;
+    case "transferencia-ahorros":
+      return <TransferenciaAhorrosEditor onVolver={volver} />;
+    case "cuadre-nt":
+      return <CuadreNtEditor onVolver={volver} />;
   }
 }
 

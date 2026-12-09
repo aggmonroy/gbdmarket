@@ -343,6 +343,43 @@ textarea.fmt-in { resize: vertical; border: 1px solid var(--report-ink); display
 .fmt-exp-seccion + .fmt-exp-seccion { margin-top: 10px; }
 .fmt-exp-apc .fmt-apc { border-bottom: 0; padding-bottom: 0; }
 .fmt-exp-apc .fmt-legal { font-size: 9.5px; line-height: 1.3; }
+/* Notas y cartas (morosidad, dirección, cheque, ahorros) */
+.fmt-escrito { font-size: 13.5px; line-height: 1.55; text-align: justify; }
+.fmt-escrito > * + * { margin-top: 9px; }
+.fmt-escrito p { margin-bottom: 0; }
+.fmt-escrito--compacto { font-size: 13px; line-height: 1.4; }
+.fmt-escrito--compacto > * + * { margin-top: 7px; }
+/* Hoja carta completa: la foto de la cédula queda abajo a la izquierda. */
+.fmt-escrito--carta { display: flex; flex-direction: column; min-height: 243mm; font-size: 14.5px; line-height: 1.9; padding: 6mm 8mm 0; }
+.fmt-escrito__aire { margin-top: 26px !important; }
+.fmt-escrito__sangria { text-indent: 3em; }
+.fmt-escrito__codigo { font-weight: 700; }
+.fmt-escrito__lista { margin: 0; padding-left: 26px; list-style: disc; text-align: left; }
+.fmt-escrito__firma { width: 320px; text-align: left; break-inside: avoid; }
+.fmt-escrito__firma .fmt-firma-carta__raya { height: 40px; }
+.fmt-escrito__dato { width: 260px; }
+.fmt-escrito__direccion textarea.fmt-in, .fmt-escrito__direccion .fmt-out--block { border: 0; border-bottom: 1px solid var(--report-ink); }
+.fmt-escrito__firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 16px !important; break-inside: avoid; }
+.fmt-raya--firma { min-height: 44px; }
+.fmt-escrito__pie { margin-top: auto !important; padding-top: 14px; }
+.fmt-cedula { position: relative; width: 8.5cm; height: 5.5cm; border-radius: 4mm; overflow: hidden; break-inside: avoid; }
+.fmt-cedula img { display: block; width: 100%; height: 100%; border-radius: 4mm; }
+.fmt-cedula--vacia { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px dashed #888; background: #fafafa; color: #333; font: 12px Arial, sans-serif; line-height: 1.3; text-align: center; }
+.fmt-cedula__quitar { position: absolute; top: 6px; right: 6px; display: inline-flex; padding: 4px; border: 1px solid #aaa; border-radius: 999px; background: #fff; color: #333; cursor: pointer; }
+.fmt-cheque { font-size: 14px; }
+.fmt-cheque > * + * { margin-top: 14px; }
+.fmt-cheque__dos { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; }
+.fmt-cheque__firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 40px; margin-top: 40px !important; break-inside: avoid; }
+.fmt-cheque__firmas .fmt-firma__v { min-height: 34px; }
+.fmt-cheque__sec { text-align: center; font-size: 11px; }
+/* Cuadre de NT */
+.fmt-nt__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; font-size: 15px; }
+.fmt-nt__fecha { width: 200px; font-size: 13px; }
+.fmt-nt__cuerpo { display: grid; grid-template-columns: 45fr 55fr; gap: 10px; align-items: start; }
+.fmt-nt__asientos > * + * { margin-top: 10px; }
+.fmt-tabla.fmt-nt { font-size: 10.5px; }
+.fmt-tabla.fmt-nt th, .fmt-tabla.fmt-nt td { height: 19px; padding: 0 3px; overflow-wrap: normal; white-space: nowrap; overflow: hidden; }
+.fmt-tabla.fmt-nt th { white-space: normal; font-size: 9.5px; line-height: 1.1; padding: 1px 2px; }
 .fmt-salto { border-top: 2px solid #111; margin: 18px 0; }
 @media print {
   .fmt-salto { break-before: page; page-break-before: always; margin: 0 0 10px; }

@@ -138,7 +138,7 @@ export function EditorFormato({
   const ref = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [pdfListo, setPdfListo] = useState<{ blob: Blob; nombre: string } | null>(null);
-  const { doc, emitir } = useEmitir();
+  const { doc, emitir, registra } = useEmitir();
 
   async function prepararPdf() {
     if (!ref.current) return;
@@ -216,7 +216,11 @@ export function EditorFormato({
           </Button>
         </div>
       </div>
-      <AvisoDocumento doc={doc} />
+      {registra ? (
+        <AvisoDocumento doc={doc} />
+      ) : (
+        <p className="text-xs text-muted-foreground print:hidden">Este formato no se guarda en el registro diario.</p>
+      )}
       <div className="print:hidden">
         <h2 className="flex items-center gap-2 font-display text-lg font-bold">
           <Icono className="h-5 w-5 text-primary" /> {titulo}

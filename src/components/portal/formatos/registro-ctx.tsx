@@ -21,6 +21,8 @@ type Ctx = {
   formato: string;
   titulo: string;
   apertura: Apertura | null;
+  /** false: el formato se imprime y descarga sin dejar documento en el registro. */
+  registrar: boolean;
   doc: DocumentoAbierto | null;
   setDoc: (d: DocumentoAbierto | null) => void;
   contenido: MutableRefObject<{ clave: string; borrador: unknown } | null>;
@@ -34,19 +36,21 @@ export function RegistroProvider({
   formato,
   titulo,
   apertura,
+  registrar = true,
   children,
 }: {
   token: string;
   formato: string;
   titulo: string;
   apertura: Apertura | null;
+  registrar?: boolean;
   children: ReactNode;
 }) {
   const [doc, setDoc] = useState<DocumentoAbierto | null>(null);
   const contenido = useRef<{ clave: string; borrador: unknown } | null>(null);
   const anexos = useRef<ImagenGuardada[] | null>(null);
   return (
-    <RegistroCtx.Provider value={{ token, formato, titulo, apertura, doc, setDoc, contenido, anexos }}>
+    <RegistroCtx.Provider value={{ token, formato, titulo, apertura, registrar, doc, setDoc, contenido, anexos }}>
       {children}
     </RegistroCtx.Provider>
   );
@@ -133,8 +137,9 @@ export function useEmitir() {
   const registrarFn = useServerFn(registrarEmision);
   return {
     doc: ctx?.doc ?? null,
+    registra: ctx?.registrar ?? true,
     async emitir() {
-      if (!ctx?.contenido.current) return;
+      if (!ctx?.contenido.current || !ctx.registrar) return;
       const { clave, borrador } = ctx.contenido.current;
       const anexos = ctx.anexos.current;
       const contenido = huella(borrador, anexos);
