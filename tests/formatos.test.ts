@@ -112,3 +112,21 @@ describe("arqueo: depósitos y anulaciones", () => {
     expect(totalAnulaciones(a)).toBe(20);
   });
 });
+
+describe("pedido: artículos de la lista de precios de proveedores", () => {
+  it("llena la primera fila libre con modelo, descripción y precio, y agrega filas si no quedan", async () => {
+    const { agregarArticulosAPedido, lineaPedidoVacia } = await import("../src/lib/formatos");
+    const ocupada = { ...lineaPedidoVacia(), cantidad: "2", modelo: "A1", descripcion: "ESTUFA", precio: "100" };
+    const r = agregarArticulosAPedido(
+      [ocupada, lineaPedidoVacia()],
+      [
+        { modelo: "wt19dsb", descripcion: "Lavadora 19 kg", precio: 350.5 },
+        { modelo: "RT38", descripcion: "Refrigeradora", precio: 600 },
+      ],
+    );
+    expect(r).toHaveLength(3);
+    expect(r[0]).toEqual(ocupada);
+    expect(r[1]).toMatchObject({ cantidad: "1", modelo: "WT19DSB", descripcion: "LAVADORA 19 KG", precio: "350.50" });
+    expect(r[2]).toMatchObject({ modelo: "RT38", descripcion: "REFRIGERADORA", precio: "600.00", unidad: "UNIDADES" });
+  });
+});

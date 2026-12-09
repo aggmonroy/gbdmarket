@@ -1,5 +1,7 @@
 import { ShoppingCart } from "lucide-react";
-import { UNIDADES_PEDIDO, dinero, fechaLarga, hoyISO, lineaPedidoVacia, totalLineaPedido, totalPedido, type LineaPedido } from "@/lib/formatos";
+import { UNIDADES_PEDIDO, agregarArticulosAPedido, dinero, fechaLarga, hoyISO, lineaPedidoVacia, totalLineaPedido, totalPedido, type LineaPedido } from "@/lib/formatos";
+import { ListaProveedoresCard } from "@/components/calculadora/ListaProveedoresCard";
+import type { ArticuloCopiado } from "@/lib/lista-proveedores";
 import { Celda, ControlFilas, EditorFormato, Encabezado, editarFila, nombreArchivo, useBorrador } from "./hoja";
 
 type Pedido = { fecha: string; proveedor: string; lineas: LineaPedido[]; preparadoPor: string };
@@ -15,15 +17,27 @@ export function PedidoEditor({ onVolver }: { onVolver: () => void }) {
   const [p, setP, reiniciar] = useBorrador<Pedido>("gbd_formato_pedido", crear);
   const setLinea = (i: number, k: keyof LineaPedido, v: string) => setP((d) => ({ ...d, lineas: editarFila(d.lineas, i, k, v) }));
 
+  const agregarDeLista = (arts: ArticuloCopiado[]) =>
+    setP((d) => ({
+      ...d,
+      lineas: agregarArticulosAPedido(d.lineas, arts),
+      proveedor: d.proveedor || (arts.find((a) => a.proveedor)?.proveedor ?? "").toUpperCase(),
+    }));
+
   return (
     <EditorFormato
       titulo="Pedido a proveedor"
       icono={ShoppingCart}
       orientacion="portrait"
       archivo={nombreArchivo(`pedido-${p.proveedor || "proveedor"}`, p.fecha)}
-      ayuda="Escribe el nombre del proveedor a mano. El total de cada fila es cantidad × precio."
+      ayuda="Escribe el nombre del proveedor a mano. El total de cada fila es cantidad × precio. Con la lista de precios de proveedores, el artículo copiado llena modelo, descripción y precio."
       onVolver={onVolver}
       onReiniciar={reiniciar}
+      antes={
+        <div className="print:hidden">
+          <ListaProveedoresCard onAgregar={agregarDeLista} destino="el pedido" />
+        </div>
+      }
     >
       <Encabezado
         seccion="SECCIÓN MUEBLERÍA Y BORDADOS"

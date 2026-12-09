@@ -183,6 +183,24 @@ export const lineaPedidoVacia = (): LineaPedido => ({ cantidad: "", unidad: "UNI
 /** =A6*E6 */
 export const totalLineaPedido = (l: LineaPedido) => redondear(num(l.cantidad) * num(l.precio));
 export const totalPedido = (ls: LineaPedido[]) => suma(ls.map(totalLineaPedido));
+const lineaPedidoLibre = (l: LineaPedido) => !l.cantidad.trim() && !l.modelo.trim() && !l.descripcion.trim() && !l.precio.trim();
+/**
+ * Artículos copiados de la lista de precios de proveedores: cada uno ocupa la primera fila
+ * libre (o una fila nueva) con modelo, descripción y precio de proveedor; cantidad 1 para ajustar.
+ */
+export function agregarArticulosAPedido(
+  lineas: LineaPedido[],
+  articulos: { modelo: string; descripcion: string; precio: number }[],
+): LineaPedido[] {
+  const out = lineas.map((l) => ({ ...l }));
+  for (const a of articulos) {
+    const nueva = { cantidad: "1", modelo: a.modelo.toUpperCase(), descripcion: a.descripcion.toUpperCase(), precio: a.precio.toFixed(2) };
+    const i = out.findIndex(lineaPedidoLibre);
+    if (i >= 0) out[i] = { ...out[i]!, ...nueva };
+    else out.push({ ...lineaPedidoVacia(), ...nueva });
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------- Traslados / envío a El Progreso
 
