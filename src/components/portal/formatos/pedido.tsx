@@ -86,6 +86,7 @@ export function PedidoEditor({ onVolver }: { onVolver: () => void }) {
       titulo="Pedido a proveedor"
       icono={ShoppingCart}
       orientacion="portrait"
+      permitirPdf
       archivo={nombreArchivo(`pedido-${p.proveedor || "proveedor"}`, p.fecha)}
       ayuda="Escribe el nombre del proveedor a mano. El total de cada fila es cantidad × precio. Con la lista de precios de proveedores, el artículo copiado llena modelo, descripción y precio."
       onVolver={onVolver}

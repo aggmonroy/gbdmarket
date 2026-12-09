@@ -3,6 +3,8 @@ import { ArrowLeft, ClipboardPaste, Download, ImagePlus, Loader2, Printer, Rotat
 import logo from "@/assets/logo-cooperativa-gbd.png";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { entregarFormatoPdf, generarFormatoPdf } from "@/lib/formato-pdf";
 import { cn } from "@/lib/utils";
 import { paginasComprobantes } from "@/lib/comprobantes-paginas";
 import { ESTADO_DOCUMENTO_LABEL } from "@/lib/formatos-registro";
@@ -118,6 +120,7 @@ export function EditorFormato({
   onReiniciar,
   antes,
   despues,
+  permitirPdf = false,
   children,
 }: {
   titulo: string;
@@ -129,11 +132,27 @@ export function EditorFormato({
   onReiniciar: () => void;
   antes?: ReactNode;
   despues?: ReactNode;
+  permitirPdf?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
+  const [pdfListo, setPdfListo] = useState<{ blob: Blob; nombre: string } | null>(null);
   const { doc, emitir } = useEmitir();
+
+  async function prepararPdf() {
+    if (!ref.current) return;
+    setBusy(true);
+    try {
+      await emitir();
+      const blob = await generarFormatoPdf(ref.current);
+      setPdfListo({ blob, nombre: archivo.replace(/\.png$/i, ".pdf") });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo generar el PDF");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function descargar() {
     if (!ref.current) return;
@@ -150,6 +169,15 @@ export function EditorFormato({
 
   return (
     <div className="space-y-4">
+      <Dialog open={!!pdfListo} onOpenChange={(open) => { if (!open) setPdfListo(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Pedido listo para descargar</DialogTitle></DialogHeader>
+          <Button onClick={() => {
+            if (!pdfListo) return;
+            void entregarFormatoPdf(pdfListo.blob, pdfListo.nombre).catch(() => toast.error("No se pudo descargar el PDF"));
+          }}><Download className="mr-2 h-4 w-4" /> Guardar PDF</Button>
+        </DialogContent>
+      </Dialog>
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Button variant="ghost" size="sm" onClick={onVolver}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Volver a formatos
@@ -168,6 +196,12 @@ export function EditorFormato({
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
             Descargar imagen
           </Button>
+          {permitirPdf && (
+            <Button variant="outline" size="sm" onClick={prepararPdf} disabled={busy}>
+              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+              Descargar PDF
+            </Button>
+          )}
           <Button
             size="sm"
             disabled={busy}

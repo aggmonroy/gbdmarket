@@ -2,6 +2,7 @@
 - Supplier reports use a shared client-side table and image export, populated from the existing authorized warranty read; do not generate customer documents with AI or expose additional public data endpoints.
 - Warranty supplier location and purchase details use the existing datos_proveedor JSON with a shared validated schema; purchase branch is separate from routing branch to preserve task assignment and follow-up destinations.
 ## Portal formats
+- Supplier orders offer a client-generated PDF prepared before a separate save click, preserving mobile download activation without changing the printed form or adding endpoints.
 - Receipt annexes are grouped client-side in batches of six with explicit print-page boundaries, keeping all images in their original order.
 - Collaborator formats (Formatos module) are filled, printed and exported client-side without database persistence, so no extra endpoints or stored records are needed.
 ## Branch inventory
