@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { leerPedidoDeHash, validarPedidoExterno, MAX_LINEAS_PEDIDO } from "../src/lib/pedido-externo";
+import { leerCotizacionDeHash, leerPedidoDeHash, validarPedidoExterno, MAX_LINEAS_PEDIDO } from "../src/lib/pedido-externo";
+import { agregarArticulosACotizacion, cotizacionTieneArticulos } from "../src/lib/lista-proveedores-producto";
+import { calcularProducto, nuevoProducto } from "../src/lib/pricing-gbd";
 import { agregarArticulosAPedido, lineaPedidoVacia, pedidoTieneArticulos } from "../src/lib/formatos";
 import { leerArticulosCopiados } from "../src/lib/lista-proveedores";
 
@@ -49,5 +51,31 @@ describe("«Pegar artículo copiado» con JSON", () => {
     expect(arts[1]?.cantidad).toBeUndefined();
     const r = agregarArticulosAPedido([lineaPedidoVacia()], arts);
     expect(r.map((l) => l.cantidad)).toEqual(["2", "1"]);
+  });
+});
+
+describe("cotización que llega desde la lista de precios (#cotizacion=)", () => {
+  const h = (j: unknown) => `#cotizacion=${encodeURIComponent(JSON.stringify(j))}`;
+  it("se lee con las mismas reglas que el pedido y no se confunde con él", () => {
+    expect(leerCotizacionDeHash(h([art]))).toEqual([art]);
+    expect(leerCotizacionDeHash(hash([art]))).toBeNull();
+    expect(leerPedidoDeHash(h([art]))).toBeNull();
+    expect(leerCotizacionDeHash(h([{ ...art, cantidad: 0 }]))).toBe("invalido");
+    expect(leerCotizacionDeHash(h(Array.from({ length: MAX_LINEAS_PEDIDO + 1 }, () => art)))).toBe("invalido");
+  });
+  it("el precio va a «Precio proveedor», con modelo, descripción y cantidad", () => {
+    const vacia = [nuevoProducto()];
+    expect(cotizacionTieneArticulos(vacia)).toBe(false);
+    const r = agregarArticulosACotizacion(vacia, [art, { modelo: "RT38", descripcion: "Refrigeradora", precio: 600 }]);
+    expect(r).toHaveLength(2);
+    expect(r[0]).toMatchObject({ referencia: "AB-857463IN1(B)", nombre: 'ABANICO 18" (3 EN 1) PEDESTAL', precioProveedor: "23", precioEtiqueta: "", cantidad: "2" });
+    expect(r[1]?.cantidad).toBe("1");
+    expect(cotizacionTieneArticulos(r)).toBe(true);
+    // El precio de venta se calcula como siempre a partir del costo de proveedor.
+    expect(calcularProducto(r[0]!).precioContado).toBe(calcularProducto({ ...nuevoProducto(), precioProveedor: "23" }).precioContado);
+  });
+  it("agregar a una cotización empezada conserva lo que ya tenía", () => {
+    const previa = agregarArticulosACotizacion([nuevoProducto()], [{ modelo: "WT19", descripcion: "Lavadora", precio: 350.5 }]);
+    expect(agregarArticulosACotizacion(previa, [art]).map((p) => p.referencia)).toEqual(["WT19", "AB-857463IN1(B)"]);
   });
 });

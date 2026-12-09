@@ -1,4 +1,14 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { borrarCotizacionPendiente, leerCotizacionPendiente, type ArticuloPedido } from "@/lib/pedido-externo";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { ClipboardCheck } from "lucide-react";
@@ -28,7 +38,8 @@ import { EnlaceGeneradorCard } from "@/components/calculadora/EnlaceGeneradorCar
 import { GobiernoSeccion } from "@/components/calculadora/GobiernoSeccion";
 import { ProductoPicker, type ProductoCatalogo } from "@/components/calculadora/ProductoPicker";
 import { ListaProveedoresCard } from "@/components/calculadora/ListaProveedoresCard";
-import { articuloAProducto, esProductoVacio } from "@/lib/lista-proveedores-producto";
+import { agregarArticulosACotizacion, cotizacionTieneArticulos } from "@/lib/lista-proveedores-producto";
+import type { ArticuloCopiado } from "@/lib/lista-proveedores";
 import { guardarPreciosCotizacionProductos } from "@/lib/productos-portal.functions";
 
 
@@ -47,7 +58,13 @@ export function AsesorPage({
   onFinalizar,
   finalizando,
   etiquetaFinalizar = "Finalizar cotización",
+  recibirDeLista,
 }: {
+  /**
+   * Solo en el portal: al montar y cada vez que cambia, la calculadora toma la cotización
+   * pendiente enviada desde la lista de precios (#cotizacion=).
+   */
+  recibirDeLista?: number;
   token?: string;
   permitirBordados?: boolean;
   inicial?: AsesorInicial;
@@ -116,8 +133,32 @@ export function AsesorPage({
     ]);
 
   /** Artículos copiados de la lista de proveedores: reemplazan la fila vacía inicial. */
-  const addDesdeListaProveedores = (arts: Parameters<typeof articuloAProducto>[0][]) =>
-    setProductos((prev) => [...prev.filter((p) => !esProductoVacio(p)), ...arts.map(articuloAProducto)]);
+  const addDesdeListaProveedores = (arts: ArticuloCopiado[]) =>
+    setProductos((prev) => agregarArticulosACotizacion(prev, arts));
+
+  // Cotización enviada desde la lista de precios: se agrega una sola vez y se borra el pendiente.
+  const [pendienteLista, setPendienteLista] = useState<ArticuloPedido[] | null>(null);
+  const recibirPendiente = (arts: ArticuloPedido[], nueva: boolean) => {
+    borrarCotizacionPendiente();
+    setPendienteLista(null);
+    if (nueva) {
+      // Cotización nueva: tampoco quedan los datos del cliente anterior.
+      setCliente(clienteVacio());
+      setIngreso("");
+      setDeudaActual("");
+      setNumeroCot(null);
+      setProductos(agregarArticulosACotizacion([], arts));
+    } else addDesdeListaProveedores(arts);
+    toast.success(arts.length === 1 ? "Se agregó 1 artículo a la cotización" : `Se agregaron ${arts.length} artículos a la cotización`);
+  };
+  useEffect(() => {
+    if (recibirDeLista === undefined) return;
+    const arts = leerCotizacionPendiente();
+    if (!arts) return;
+    if (cotizacionTieneArticulos(productos)) setPendienteLista(arts);
+    else recibirPendiente(arts, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recibirDeLista]);
 
   const cuotaElegida = totales.planTotal.find((x) => x.meses === plazoElegido);
 
@@ -182,6 +223,25 @@ export function AsesorPage({
 
   return (
     <div className="rounded-xl overflow-hidden border border-[#DBE2EB] bg-[#F4F9FF] text-[#071123]" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
+      <AlertDialog open={!!pendienteLista}>
+        <AlertDialogContent onEscapeKeyDown={(e) => e.preventDefault()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Ya tienes una cotización empezada</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendienteLista?.length === 1
+                ? "Llegó 1 artículo desde la lista de precios."
+                : `Llegaron ${pendienteLista?.length ?? 0} artículos desde la lista de precios.`}{" "}
+              ¿Los agrego a la cotización que ya tienes o empiezo una nueva?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction className="border border-input bg-background text-foreground hover:bg-accent" onClick={() => pendienteLista && recibirPendiente(pendienteLista, true)}>
+              Empezar cotización nueva
+            </AlertDialogAction>
+            <AlertDialogAction onClick={() => pendienteLista && recibirPendiente(pendienteLista, false)}>Agregar a la cotización actual</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <Header>
         <button
           onClick={() => setVista(vista === "asesor" ? "cliente" : "asesor")}

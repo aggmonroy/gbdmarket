@@ -1,6 +1,6 @@
 /**
  * Pedido que llega desde la lista de precios de proveedores (página externa) por el enlace
- *   /portal#pedido=<encodeURIComponent(JSON)>
+ *   /portal#pedido=<encodeURIComponent(JSON)>   (o #cotizacion=... para la calculadora)
  * Es entrada externa: se valida, se guarda como pendiente (por si primero hay que iniciar
  * sesión) y se limpia de la dirección. El formato «Pedido a proveedor» lo consume una vez.
  */
@@ -42,56 +42,82 @@ export function validarPedidoExterno(dato: unknown): ArticuloPedido[] | null {
   }));
 }
 
-/**
- * Lee `#pedido=...` de la dirección.
- * - `null`: la dirección no trae pedido.
- * - `"invalido"`: lo trae pero no pasa la validación.
- */
-export function leerPedidoDeHash(hash: string): ArticuloPedido[] | "invalido" | null {
+type Envio = "pedido" | "cotizacion";
+const CLAVES: Record<Envio, string> = { pedido: CLAVE, cotizacion: "gbd_cotizacion_pendiente" };
+type Lectura = ArticuloPedido[] | "invalido" | null;
+type Captura = "guardado" | "invalido" | null;
+
+function leerDeHash(hash: string, envio: Envio): Lectura {
   const h = hash.replace(/^#/, "");
-  const par = h.split("&").find((x) => x.startsWith("pedido="));
+  const prefijo = `${envio}=`;
+  const par = h.split("&").find((x) => x.startsWith(prefijo));
   if (par === undefined) return null;
   if (h.length > MAX_HASH) return "invalido";
   try {
-    return validarPedidoExterno(JSON.parse(decodeURIComponent(par.slice("pedido=".length)))) ?? "invalido";
+    return validarPedidoExterno(JSON.parse(decodeURIComponent(par.slice(prefijo.length)))) ?? "invalido";
   } catch {
     return "invalido";
   }
 }
 
-/** Al cargar: si la dirección trae un pedido, lo guarda como pendiente y limpia la dirección. */
-export function capturarPedidoDeHash(): "guardado" | "invalido" | null {
-  const r = leerPedidoDeHash(window.location.hash);
-  if (r === null) return null;
-  window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-  if (r === "invalido") return "invalido";
+function guardarPendiente(envio: Envio, r: Lectura): Captura {
+  if (r === null || r === "invalido") return r;
   try {
-    localStorage.setItem(CLAVE, JSON.stringify({ t: Date.now(), articulos: r }));
+    localStorage.setItem(CLAVES[envio], JSON.stringify({ t: Date.now(), articulos: r }));
   } catch {
     return "invalido";
   }
   return "guardado";
 }
 
-/** Pedido pendiente vigente (se vuelve a validar: lo guardado tampoco es de confianza). */
-export function leerPedidoPendiente(ahora = Date.now()): ArticuloPedido[] | null {
+function leerPendiente(envio: Envio, ahora: number): ArticuloPedido[] | null {
   try {
-    const raw = localStorage.getItem(CLAVE);
+    const raw = localStorage.getItem(CLAVES[envio]);
     if (!raw) return null;
     const j = JSON.parse(raw) as { t?: unknown; articulos?: unknown };
     const arts = typeof j.t === "number" && ahora - j.t < VIGENCIA_MS ? validarPedidoExterno(j.articulos) : null;
-    if (!arts) localStorage.removeItem(CLAVE);
+    if (!arts) localStorage.removeItem(CLAVES[envio]);
     return arts;
   } catch {
-    borrarPedidoPendiente();
+    borrarPendiente(envio);
     return null;
   }
 }
 
-export function borrarPedidoPendiente() {
+function borrarPendiente(envio: Envio) {
   try {
-    localStorage.removeItem(CLAVE);
+    localStorage.removeItem(CLAVES[envio]);
   } catch {
     /* sin almacenamiento */
   }
 }
+
+/**
+ * Lee `#pedido=...` de la dirección.
+ * - `null`: la dirección no trae pedido.
+ * - `"invalido"`: lo trae pero no pasa la validación.
+ */
+export const leerPedidoDeHash = (hash: string): Lectura => leerDeHash(hash, "pedido");
+/** Igual, para `#cotizacion=...` (el precio es el costo de proveedor). */
+export const leerCotizacionDeHash = (hash: string): Lectura => leerDeHash(hash, "cotizacion");
+
+/**
+ * Al cargar: si la dirección trae un pedido o una cotización, los guarda como pendientes
+ * y limpia la dirección.
+ */
+export function capturarEnviosDeHash(): { pedido: Captura; cotizacion: Captura } {
+  const pedido = leerPedidoDeHash(window.location.hash);
+  const cotizacion = leerCotizacionDeHash(window.location.hash);
+  if (pedido !== null || cotizacion !== null) {
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }
+  return { pedido: guardarPendiente("pedido", pedido), cotizacion: guardarPendiente("cotizacion", cotizacion) };
+}
+
+/** Pedido pendiente vigente (se vuelve a validar: lo guardado tampoco es de confianza). */
+export const leerPedidoPendiente = (ahora = Date.now()) => leerPendiente("pedido", ahora);
+export const borrarPedidoPendiente = () => borrarPendiente("pedido");
+
+/** Cotización pendiente vigente; la consume solo la calculadora del portal. */
+export const leerCotizacionPendiente = (ahora = Date.now()) => leerPendiente("cotizacion", ahora);
+export const borrarCotizacionPendiente = () => borrarPendiente("cotizacion");

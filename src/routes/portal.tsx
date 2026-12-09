@@ -34,7 +34,7 @@ import { AsesorPage } from "@/components/calculadora/AsesorPage";
 import { CotizacionCarrito } from "@/components/portal/CotizacionCarrito";
 import { PaseCotizacionCard } from "@/components/portal/PaseCotizacionCard";
 import { FormatosPanel } from "@/components/portal/FormatosPanel";
-import { capturarPedidoDeHash, leerPedidoPendiente } from "@/lib/pedido-externo";
+import { capturarEnviosDeHash, leerCotizacionPendiente, leerPedidoPendiente } from "@/lib/pedido-externo";
 
 export const Route = createFileRoute("/portal")({
   head: () => ({
@@ -83,19 +83,32 @@ function Portal() {
     setVista("formatos");
   };
 
+  // Avisa a la calculadora (aunque ya esté abierta) que llegó una cotización de la lista de precios.
+  const [cotizacionSenal, setCotizacionSenal] = useState(0);
+  /** Abre la calculadora de cotizaciones; ella toma la cotización pendiente. */
+  const abrirCotizacion = () => {
+    setCotizacionSenal((k) => k + 1);
+    setVista("calculadora");
+  };
+
   useEffect(() => {
     const s = leerSesion();
     setSesion(s);
     // Pedido enviado desde la lista de precios: /portal#pedido=... (se guarda y se limpia la dirección).
     const recibir = () => {
-      const r = capturarPedidoDeHash();
-      if (r === "invalido") toast.error("El pedido que llegó de la lista de precios no se pudo leer. Envíalo de nuevo desde la lista.");
+      const r = capturarEnviosDeHash();
+      if (r.pedido === "invalido") toast.error("El pedido que llegó de la lista de precios no se pudo leer. Envíalo de nuevo desde la lista.");
+      if (r.cotizacion === "invalido") toast.error("La cotización que llegó de la lista de precios no se pudo leer. Envíala de nuevo desde la lista.");
       return r;
     };
     recibir();
     if (leerPedidoPendiente()) {
       if (s) abrirPedido();
       else toast.info("Ingresa con tu cédula y PIN para llenar el pedido que enviaste desde la lista de precios.");
+    } else if (leerCotizacionPendiente()) {
+      // Cotización enviada desde la lista de precios: /portal#cotizacion=...
+      if (s) abrirCotizacion();
+      else toast.info("Ingresa con tu cédula y PIN para llenar la cotización que enviaste desde la lista de precios.");
     } else {
       // Enlace directo: /portal?v=calculadora abre la calculadora al ingresar.
       const v = new URLSearchParams(window.location.search).get("v");
@@ -103,7 +116,10 @@ function Portal() {
     }
     // La persona ya estaba en el portal y la dirección cambia en la misma pestaña.
     const alCambiar = () => {
-      if (recibir() === "guardado" && leerSesion()) abrirPedido();
+      const r = recibir();
+      if (!leerSesion()) return;
+      if (r.pedido === "guardado") abrirPedido();
+      else if (r.cotizacion === "guardado") abrirCotizacion();
     };
     window.addEventListener("hashchange", alCambiar);
     return () => window.removeEventListener("hashchange", alCambiar);
@@ -116,6 +132,10 @@ function Portal() {
     setSesion(s);
     if (s && leerPedidoPendiente()) {
       abrirPedido();
+      return;
+    }
+    if (s && leerCotizacionPendiente()) {
+      abrirCotizacion();
       return;
     }
     const v = s ? new URLSearchParams(window.location.search).get("v") : null;
@@ -240,7 +260,7 @@ function Portal() {
         {vista === "calculadora" && (
           <div className="space-y-4">
             <PaseCotizacionCard token={sesion.token} />
-            <AsesorPage token={sesion.token} permitirBordados />
+            <AsesorPage token={sesion.token} permitirBordados recibirDeLista={cotizacionSenal} />
           </div>
         )}
       </div>
