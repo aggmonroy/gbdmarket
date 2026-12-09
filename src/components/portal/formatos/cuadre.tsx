@@ -22,10 +22,10 @@ function Asiento({
   return (
     <table className="fmt-tabla fmt-compacta fmt-nt">
       <colgroup>
-        <col style={{ width: "28%" }} />
+        <col style={{ width: "25%" }} />
         <col />
-        <col style={{ width: "19%" }} />
-        <col style={{ width: "19%" }} />
+        <col style={{ width: "17%" }} />
+        <col style={{ width: "17%" }} />
       </colgroup>
       <thead>
         <tr>
@@ -129,10 +129,10 @@ export function CuadreNtEditor({ onVolver }: { onVolver: () => void }) {
               <td className="r" data-testid="nt-costo-linea">{dinero(r.costoLinea)}</td>
             </tr>
             <tr className="fmt-sub">
-              <td className="c">Bordados</td>
-              <td className="c">Línea Blanca</td>
-              <td className="c">Bordados</td>
-              <td className="c">Línea Blanca</td>
+              <th>Bordados</th>
+              <th>Línea Blanca</th>
+              <th>Bordados</th>
+              <th>Línea Blanca</th>
             </tr>
             <tr className="fmt-total">
               <td className="c" colSpan={2} data-testid="nt-total-ventas">{dinero(r.totalVentas)}</td>
