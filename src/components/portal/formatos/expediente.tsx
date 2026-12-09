@@ -4,6 +4,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   SECCIONES_EXPEDIENTE,
   aplicarComunes,
+  aplicarDireccion,
+  vistaDireccion,
+  type AutorizacionDireccion,
   direccionCliente,
   expedienteInicial,
   paginasExpediente,
@@ -15,6 +18,7 @@ import {
 } from "@/lib/expediente-credito";
 import type { Declaracion } from "@/lib/formatos";
 import { EditorFormato, nombreArchivo, useBorrador } from "./hoja";
+import { AutorizacionDireccionHoja } from "./cartas";
 import { ApcHoja, DatosClienteHoja, DatosPersonalesHoja, DeclaracionHoja, type Apc, type DatosPersonales, type Setter } from "./requisitos";
 
 const resolver = <T,>(u: SetStateAction<T>, actual: T): T => (typeof u === "function" ? (u as (x: T) => T)(actual) : u);
@@ -33,6 +37,7 @@ export function ExpedienteCreditoEditor({ onVolver }: { onVolver: () => void }) 
       const direccion = n.direccion === direccionCliente(x.cliente) ? "" : n.direccion;
       return { ...y, declaracion: { ...n, direccion } };
     });
+  const setDireccion: Setter<AutorizacionDireccion> = (u) => setE((x) => aplicarDireccion(x, resolver(u, vistaDireccion(x))));
   const alternar = (id: SeccionExpediente, v: boolean) => setE((x) => ({ ...x, incluir: { ...x.incluir, [id]: v } }));
 
   const paginas = paginasExpediente(e.incluir);
@@ -50,6 +55,8 @@ export function ExpedienteCreditoEditor({ onVolver }: { onVolver: () => void }) 
         return <DatosPersonalesHoja p={vistaLey81(e)} setP={setLey81} />;
       case "declaracion":
         return <DeclaracionHoja d={vistaDeclaracion(e)} setD={setDecl} />;
+      case "direccion":
+        return <AutorizacionDireccionHoja a={vistaDireccion(e)} setA={setDireccion} />;
     }
   };
 
@@ -59,7 +66,7 @@ export function ExpedienteCreditoEditor({ onVolver }: { onVolver: () => void }) 
       icono={FolderOpen}
       orientacion="portrait"
       archivo={nombreArchivo(`expediente-credito-${e.cliente.nombre || "cliente"}`, e.cliente.fecha)}
-      ayuda="Llena la toma de datos del cliente: el nombre, la cédula, la fecha y el número de cliente se copian solos en la APC, la Ley 81 y la declaración de ingresos. Marca o desmarca los documentos que necesites."
+      ayuda="Llena la toma de datos del cliente: el nombre, la cédula, la fecha y el número de cliente se copian solos en la APC, la Ley 81, la declaración de ingresos y la autorización de dirección. Marca o desmarca los documentos que necesites."
       onVolver={onVolver}
       onReiniciar={reiniciar}
       antes={
@@ -67,7 +74,7 @@ export function ExpedienteCreditoEditor({ onVolver }: { onVolver: () => void }) 
           <span className="font-semibold">Documentos incluidos:</span>
           {SECCIONES_EXPEDIENTE.map((s) => (
             <label key={s.id} className="flex cursor-pointer items-center gap-2">
-              <Checkbox checked={e.incluir[s.id]} onCheckedChange={(v) => alternar(s.id, v === true)} />
+              <Checkbox checked={e.incluir[s.id] === true} onCheckedChange={(v) => alternar(s.id, v === true)} />
               {s.titulo}
             </label>
           ))}

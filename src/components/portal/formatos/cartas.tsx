@@ -10,6 +10,8 @@ import {
   type NotaMorosa,
   type TipoNotaMorosa,
 } from "@/lib/formatos-nuevos";
+import type { AutorizacionDireccion } from "@/lib/expediente-credito";
+import type { Setter } from "./requisitos";
 import { Celda, EditorFormato, Encabezado, EnLinea, Raya, nombreArchivo, useBorrador } from "./hoja";
 
 const COOP = "Cooperativa de Servicios Integrales Gladys B. de Ducasa, R.L.";
@@ -260,17 +262,6 @@ export function NotaMorosaEditor({ onVolver }: { onVolver: () => void }) {
 
 // ---------------------------------------------------------------- Autorización de uso de dirección (no guarda registro)
 
-type AutorizacionDireccion = {
-  fecha: string;
-  propNombre: string;
-  propCedula: string;
-  propTelefono: string;
-  direccion: string;
-  autNombre: string;
-  autCedula: string;
-  autTelefono: string;
-};
-
 export function AutorizacionDireccionEditor({ onVolver }: { onVolver: () => void }) {
   const [a, setA, reiniciar] = useBorrador<AutorizacionDireccion>("gbd_formato_autorizacion_direccion", () => ({
     fecha: hoyISO(),
@@ -293,6 +284,14 @@ export function AutorizacionDireccionEditor({ onVolver }: { onVolver: () => void
       onVolver={onVolver}
       onReiniciar={reiniciar}
     >
+      <AutorizacionDireccionHoja a={a} setA={setA} />
+    </EditorFormato>
+  );
+}
+
+export function AutorizacionDireccionHoja({ a, setA }: { a: AutorizacionDireccion; setA: Setter<AutorizacionDireccion> }) {
+  const set = (k: keyof AutorizacionDireccion) => (v: string) => setA((x) => ({ ...x, [k]: v }));
+  return (
       <div className="fmt-escrito fmt-escrito--compacto">
         <div className="fmt-apc__tit">AUTORIZACIÓN DE USO DE DIRECCIÓN DOMICILIARIA</div>
         <div className="fmt-escrito__dato">
@@ -349,7 +348,6 @@ export function AutorizacionDireccionEditor({ onVolver }: { onVolver: () => void
           </div>
         </div>
       </div>
-    </EditorFormato>
   );
 }
 
