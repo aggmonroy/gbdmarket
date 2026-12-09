@@ -8,3 +8,5 @@
 ## Branch inventory
 - System inventory and daily sales PDFs are parsed client-side with pdfjs (src/lib/inventario-pdf.ts) and stored as formato_documentos rows (inventario-sistema / reporte-ventas), so they appear in the daily log and can be voided like any document without a new table.
 - Orders sent from the external supplier price list arrive as `/portal#pedido=<JSON>`; `src/lib/pedido-externo.ts` validates them with zod, parks them in localStorage and clears the hash, and only `PedidoEditor` consumes and deletes the pending order, so it survives the login step and is never applied twice. `#cotizacion=<JSON>` follows the same path with its own pending key, consumed only by the portal's `AsesorPage` (prop `recibirDeLista`); both hashes are captured in one pass so neither is lost when the address is cleared.
+## Public data boundaries
+- Keep gallery reads limited to active rows, settings reads limited to published keys and columns, and public quote inserts bounded by payload validation; this preserves public features without exposing drafts or accepting arbitrary records.

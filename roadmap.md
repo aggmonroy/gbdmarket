@@ -1,6 +1,7 @@
 # Roadmap
 
 ## En curso
+- [x] Corregir únicamente los tres accesos seleccionados: galería, ajustes públicos y creación de cotizaciones; 15 pruebas y cotización válida verificada en pantalla, hallazgos actualizados.
 - [x] Formatos nuevos de los Excel: arqueo de caja y caja menuda (con fotos de comprobantes de WhatsApp), pedido con proveedor manual, traslados Línea Blanca y envío a El Progreso (con sucursal de origen y destino), control de documentos, consulta de retiros, control de horas, solicitud de roles y solicitud de cambios.
 - [ ] Comprobar registro y edición de una garantía desde una sesión de colaborador; falta una sesión autorizada del portal.
 
