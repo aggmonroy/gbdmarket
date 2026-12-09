@@ -90,3 +90,19 @@ describe("ficha sin precio reconocible", () => {
     expect(leerFicha("https://claude.ai/artifact/abc")).toEqual([]);
   });
 });
+
+describe("ficha real de la lista de precios («Copiar ficha»)", () => {
+  it("saca modelo con paréntesis, proveedor, descripción y precio", () => {
+    const ficha = [
+      "AB-857463IN1(B) (Premier)",
+      "Abanicos",
+      'ABANICO 18" (3 EN 1) PEDESTAL, 6 ASPAS, NEGRO (MAR',
+      "Tipo: Abanicos",
+      "Precio: $23.00",
+      "https://a5b1784c.frame.claudeusercontent.com/_f/1796837352-9413/?__frame_v=manifest.json&__frame_reload=1#p-premier-ab-857463in1-b",
+    ].join("\n");
+    expect(leerFicha(ficha)).toEqual([
+      { modelo: "AB-857463IN1(B)", descripcion: 'ABANICO 18" (3 EN 1) PEDESTAL, 6 ASPAS, NEGRO (MAR', precio: 23, proveedor: "Premier" },
+    ]);
+  });
+});

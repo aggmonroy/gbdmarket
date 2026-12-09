@@ -146,6 +146,28 @@ export function limpiarFicha(texto: string): string {
 }
 
 /**
+ * Formato real de «Copiar ficha» en la lista de precios:
+ *   MODELO (Proveedor) / categoría / DESCRIPCIÓN / Tipo: categoría / Precio: $0.00 / enlace
+ * El modelo puede llevar paréntesis, ej. "AB-857463IN1(B) (Premier)".
+ */
+function desdeFichaLista(lineas: string[]): ArticuloCopiado | null {
+  const cab = lineas[0]?.trim().match(/^(\S{2,40})\s+\(([^()]{2,40})\)$/);
+  if (!cab) return null;
+  let precio = 0;
+  const ignorar = new Set<string>();
+  const sueltas: string[] = [];
+  for (const l of lineas.slice(1).map((x) => x.trim()).filter(Boolean)) {
+    const m = l.match(/^([^:=]{2,30})\s*[:=]\s*(.+)$/);
+    if (m && campoDe(m[1]!) === "precio") precio ||= leerPrecio(m[2]);
+    else if (m && /^(tipo|categoria|categoría)$/i.test(m[1]!.trim())) ignorar.add(norm(m[2]!));
+    else sueltas.push(l);
+  }
+  const descripcion = sueltas.filter((x) => !ignorar.has(norm(x))).sort((x, y) => y.length - x.length)[0] ?? "";
+  if (precio <= 0) return null;
+  return { modelo: cab[1]!, descripcion, precio, proveedor: cab[2]!.trim() };
+}
+
+/**
  * Convierte lo copiado de la lista de precios en uno o varios artículos.
  * Acepta JSON, filas de tabla (tabulador, "|", " - " o ";") y líneas "Etiqueta: valor".
  */
@@ -165,6 +187,10 @@ export function leerArticulosCopiados(texto: string | null | undefined): Articul
       /* no era JSON */
     }
   }
+
+  // Ficha de la lista de precios (uno o varios artículos separados por línea en blanco).
+  const fichas = t.split(/\n\s*\n/).map((b) => desdeFichaLista(b.split("\n")));
+  if (fichas.every(Boolean)) return fichas as ArticuloCopiado[];
 
   const lineas = t.split(/\r?\n/).filter((l) => l.trim());
   // Una fila por artículo (tabla copiada). Si hay encabezado, se usa para ubicar las columnas.
